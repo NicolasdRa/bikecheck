@@ -1,0 +1,19 @@
+import { PublicKey } from '@solana/web3.js';
+
+// Inlined into the browser bundle, so it must be keyless or domain-restricted. The server uses RPC_URL.
+export const PUBLIC_RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || 'https://api.devnet.solana.com';
+export const SHOP_NAME = process.env.NEXT_PUBLIC_SHOP_NAME || 'Bike Pass Demo Shop';
+export const REGISTRY_KEY = (() => {
+  try {
+    return new PublicKey(process.env.NEXT_PUBLIC_REGISTRY ?? '');
+  } catch {
+    return null;
+  }
+})();
+export const MEMO_PROGRAM_ID = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
+export const SYMBOL = 'BIKEPASS';
+
+export const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig}?cluster=devnet`;
+export const explorerAddress = (a: string) => `https://explorer.solana.com/address/${a}?cluster=devnet`;
+export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
