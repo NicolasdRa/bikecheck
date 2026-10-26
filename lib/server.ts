@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash, createPublicKey, timingSafeEqual, verify } from 'node:crypto';
+import { createHash, createHmac, createPublicKey, timingSafeEqual, verify } from 'node:crypto';
 import {
   Connection, Keypair, PublicKey, SendTransactionError, SystemProgram, Transaction, TransactionInstruction,
   sendAndConfirmTransaction, type AccountInfo,
@@ -16,16 +16,15 @@ import { MEMO_PROGRAM_ID, PUBLIC_RPC_URL, SHOP_NAME, SYMBOL, sleep } from './con
 import { lookup, seedFor } from './frame';
 import { genuine, getBike, getHolder, hasFrameHash, metadataOf, type Bike } from './bike';
 
-type Pending = { mint: string; blockhash: string; lastValidBlockHeight: number; expires: number };
+type Ticket = { mint: string; blockhash: string; lastValidBlockHeight: number; expires: number };
 type Store = {
-  pending: Map<string, Pending>;
   hits: Map<string, { count: number; reset: number }>;
   cache: Map<string, { at: number; bike: Bike }>;
   inflight: Map<string, Promise<Bike>>;
 };
-// On globalThis so `next dev` hot reloads don't wipe pending transactions.
+// On globalThis so `next dev` hot reloads don't wipe it. Per instance only: on Vercel this is a best-effort cache.
 const store = ((globalThis as { __bikepass?: Store }).__bikepass ??= {
-  pending: new Map(), hits: new Map(), cache: new Map(), inflight: new Map(),
+  hits: new Map(), cache: new Map(), inflight: new Map(),
 });
 
 function sweep<V>(map: Map<string, V>, expired: (v: V) => boolean) {
@@ -127,7 +126,8 @@ export async function cachedBike(mintStr: string): Promise<Bike> {
   if (!mint) return { exists: false };
   const key = mint.toBase58();
   const hit = store.cache.get(key);
-  if (hit && Date.now() - hit.at < 10_000) return hit.bike;
+  // 3 s: on Vercel another instance may still hold a pre-transaction entry, so keep its window short.
+  if (hit && Date.now() - hit.at < 3_000) return hit.bike;
   const running = store.inflight.get(key);
   if (running) return running;
 
@@ -279,13 +279,29 @@ async function loadTitleState(mintStr: unknown, owner: PublicKey, notOwner: stri
 async function prepare(ixs: TransactionInstruction[], mint: PublicKey) {
   const { blockhash, lastValidBlockHeight } = await connection().getLatestBlockhash('confirmed');
   const tx = new Transaction({ feePayer: registry().publicKey, blockhash, lastValidBlockHeight }).add(...ixs);
-  const now = Date.now();
-  for (const [k, p] of store.pending) if (p.expires < now) store.pending.delete(k);
   // 60 s: a blockhash expires after roughly 60-90 s anyway.
-  store.pending.set(digest(tx.serializeMessage()).toString('hex'), {
-    mint: mint.toBase58(), blockhash, lastValidBlockHeight, expires: now + 60_000,
-  });
-  return { tx: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64') };
+  const ticket: Ticket = { mint: mint.toBase58(), blockhash, lastValidBlockHeight, expires: Date.now() + 60_000 };
+  const payload = Buffer.from(JSON.stringify(ticket)).toString('base64url');
+  return {
+    tx: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
+    ticket: `${payload}.${stamp(tx, payload)}`,
+  };
+}
+
+// A stateless stamp instead of a server-side list, so any serverless instance can check it.
+// No single-use needed: the registry's signature is deterministic, so a replay is the same transaction and Solana drops it.
+const stamp = (tx: Transaction, payload: string) =>
+  createHmac('sha256', digest(Buffer.concat([Buffer.from('bikepass:ticket:'), registry().secretKey])))
+    .update(digest(tx.serializeMessage())).update(payload).digest('base64url');
+
+function readTicket(tx: Transaction, ticket: unknown): Ticket | null {
+  const [payload, mac] = String(ticket ?? '').split('.');
+  if (!payload || !mac) return null;
+  const expected = Buffer.from(stamp(tx, payload));
+  const given = Buffer.from(mac);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  const t = JSON.parse(Buffer.from(payload, 'base64url').toString()) as Ticket;
+  return t.expires > Date.now() ? t : null;
 }
 
 export async function buildTransfer(body: Record<string, unknown>) {
@@ -320,7 +336,7 @@ export async function buildStolen(body: Record<string, unknown>) {
   ], title.mint);
 }
 
-// The registry only co-signs a message it built itself (matched by hash), after the wallet signed it.
+// The registry only co-signs a message it built itself (proven by the ticket), after the wallet signed it.
 export async function submit(body: Record<string, unknown>) {
   let tx: Transaction;
   try {
@@ -328,10 +344,8 @@ export async function submit(body: Record<string, unknown>) {
   } catch {
     fail(400, 'Invalid transaction.');
   }
-  const key = digest(tx.serializeMessage()).toString('hex');
-  const p = store.pending.get(key);
-  if (!p || p.expires < Date.now()) fail(400, 'This request expired or was changed by the wallet. Please try again.');
-  store.pending.delete(key);
+  const p = readTicket(tx, body.ticket);
+  if (!p) fail(400, 'This request expired or was changed by the wallet. Please try again.');
 
   tx.partialSign(registry());
   let raw: Buffer;
@@ -358,7 +372,7 @@ export async function submit(body: Record<string, unknown>) {
   return { signature };
 }
 
-async function confirmOutcome(signature: string, p: Pending) {
+async function confirmOutcome(signature: string, p: Ticket) {
   const c = connection();
   try {
     const { value } = await c.confirmTransaction({ signature, blockhash: p.blockhash, lastValidBlockHeight: p.lastValidBlockHeight }, 'confirmed');

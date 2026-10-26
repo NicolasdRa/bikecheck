@@ -26,10 +26,11 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
     setBusy(true);
     setError('');
     try {
-      const { tx } = await postJson(`/api/tx/${action}`, body);
+      const { tx, ticket } = await postJson(`/api/tx/${action}`, body);
       const signed = await signTransaction(Transaction.from(Uint8Array.from(atob(tx), (c) => c.charCodeAt(0))));
       const { signature, pending } = await postJson('/api/tx/submit', {
         tx: signed.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
+        ticket,
       });
       setTransferOpen(false);
       onDone(pending ? 'Sent. It may take a moment, check Explorer.' : done, signature);

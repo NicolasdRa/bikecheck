@@ -22,10 +22,12 @@ async function error(fn: () => Promise<unknown>) {
 }
 const toB64 = (tx: Transaction) => tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64');
 const parse = (b64: string) => Transaction.from(Buffer.from(b64, 'base64'));
-async function signAndSubmit(built: { tx: string }, signer: Keypair) {
+let lastSubmitted: { tx: string; ticket: string } | null = null;
+async function signAndSubmit(built: { tx: string; ticket: string }, signer: Keypair) {
   const tx = parse(built.tx);
   tx.partialSign(signer);
-  return submit({ tx: toB64(tx) });
+  lastSubmitted = { tx: toB64(tx), ticket: built.ticket };
+  return submit(lastSubmitted);
 }
 
 const alice = Keypair.generate();
@@ -99,15 +101,19 @@ check('8 pre-funded frame address still registers', !squat && squatted.exists &&
 const kinds = recovered?.history.map((h) => h.kind).join(',');
 check('history classified', kinds === 'register,register-meta,transfer,stolen,recovered', kinds);
 
-const unsigned = await error(async () => submit({ tx: (await buildTransfer({ mint: mintStr, from: bobAddr, to: aliceAddr })).tx }));
+const unsigned = await error(async () => submit(await buildTransfer({ mint: mintStr, from: bobAddr, to: aliceAddr })));
 check('submit without owner signature refused', unsigned?.status === 400, unsigned?.message);
 const tampered = await error(async () => {
-  const tx = parse((await buildTransfer({ mint: mintStr, from: bobAddr, to: aliceAddr })).tx);
+  const built = await buildTransfer({ mint: mintStr, from: bobAddr, to: aliceAddr });
+  const tx = parse(built.tx);
   tx.instructions[3].data = Buffer.from('bikepass:tampered');
   tx.partialSign(bob);
-  return submit({ tx: toB64(tx) });
+  return submit({ tx: toB64(tx), ticket: built.ticket });
 });
 check('submit of a modified transaction refused', tampered?.status === 400, tampered?.message);
+// Tickets are reusable by design: a replay re-creates the identical transaction, which Solana drops as already processed.
+const replay = await error(() => submit(lastSubmitted!));
+check('replayed submit does not run twice', replay?.status === 400, replay?.message);
 
 // Each transfer creates the recipient's token account and closes the sender's, so only fees should leave the registry.
 const before = await c.getBalance(reg);

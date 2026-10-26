@@ -61,7 +61,7 @@ The figures below go into the README and the pitch. Do not change them.
 6. **Transfer** a title to another wallet (gasless).
 7. **Report stolen / report recovered** (gasless). Reporting freezes the title, and recovering unfreezes it.
 8. **README** with setup, run, demo script and architecture.
-9. **Public HTTPS deployment.** Phones in the Phantom browser cannot open `localhost`, so the phone demo needs a public URL. The app needs one long-running Node process: pending gasless transactions and the rate limit live in process memory, so serverless hosting (e.g. Vercel) breaks every gasless flow. Preferred: a small VPS (e.g. Hetzner) behind Caddy, which gets the HTTPS certificate automatically. Fallback: `npm run dev` on the laptop.
+9. **Public HTTPS deployment.** Phones in the Phantom browser cannot open `localhost`, so the phone demo needs a public URL. Chosen: Vercel Hobby (free). Gasless transactions use a stateless HMAC ticket instead of server memory, so they work across serverless instances; the rate limit and read cache are per-instance best-effort. Alternative: a small VPS (e.g. Hetzner) behind Caddy (README). Fallback: `npm run dev` on the laptop.
 
 ### SHOULD
 - Ownership history timeline with Solana Explorer links for every event.
@@ -195,7 +195,7 @@ If the transaction would exceed the size limit, split the metadata `updateField`
 ### 8.6 STRETCH: Atomic sale `/sell/[mint]`
 - **Demo stablecoin:** the setup script also creates a demo stablecoin mint "dUSD" (6 decimals, registry is mint authority). Add a "Get 100 test dUSD" button for buyers. A demo-owned stablecoin avoids depending on an external USDC faucet. Mention in the README that devnet USDC could replace it.
 - **Flow:**
-  1. The seller sets a price, and the page shows a QR code linking to `/buy/<offerId>`. Offers are kept in an in-memory `Map` on the server, which needs the single long-running process from MUST 9.
+  1. The seller sets a price, and the page shows a QR code linking to `/buy/<offerId>`. Offers need shared state; on Vercel use a signed offer token (like the gasless ticket) or a free KV store, not an in-memory `Map`.
   2. The buyer scans it, connects a wallet and taps "Buy".
   3. The server builds one transaction:
      - `createAssociatedTokenAccountIdempotent` for the buyer's bike account and the seller's dUSD account;
@@ -211,8 +211,8 @@ If the transaction would exceed the size limit, split the metadata `updateField`
 - **Network:** devnet only. Show a visible "DEVNET DEMO" badge in the header.
 - **No personal data onchain:** no names, emails or raw frame numbers.
 - **Secrets:** `REGISTRY_SECRET_KEY` and `ADMIN_KEY` are used only server-side (no `NEXT_PUBLIC_` prefix). Import `server-only` in server modules.
-- **Fee protection:** rate-limit the transaction-building routes, for example max 10 requests per minute per IP, using an in-memory map. This needs the single long-running process from MUST 9.
-- **RPC:** the public devnet RPC rate-limits hard, and the history view makes one call per event. Use a free devnet RPC key (Helius or QuickNode) in the server-only `RPC_URL`, and cache `/api/bike` results for ~10 s. `NEXT_PUBLIC_RPC_URL` is inlined into the browser bundle, so it must be keyless or domain-restricted (default: public devnet).
+- **Fee protection:** rate-limit the transaction-building routes, for example max 10 requests per minute per IP, using an in-memory map (per instance, best-effort on Vercel).
+- **RPC:** the public devnet RPC rate-limits hard, and the history view makes one call per event. Use a free devnet RPC key (Helius or QuickNode) in the server-only `RPC_URL`, and cache `/api/bike` results for ~3 s. `NEXT_PUBLIC_RPC_URL` is inlined into the browser bundle, so it must be keyless or domain-restricted (default: public devnet).
 - **Errors:** plain-language messages, for example "This bike is reported stolen and can't be transferred."
 - **Mobile:** must work inside the Phantom app's built-in browser. The README explains that phones must open links there, and that Phantom must be switched to devnet or testnet mode.
 

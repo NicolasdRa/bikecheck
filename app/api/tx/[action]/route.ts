@@ -1,5 +1,7 @@
 import { buildStolen, buildTransfer, fail, handle, rateLimit, readBody, submit } from '@/lib/server';
 
+export const maxDuration = 60;
+
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
   return handle(async () => {
     const { action } = await params;
