@@ -174,7 +174,7 @@ export async function listBikes(connection: Connection, owner: PublicKey, regist
       const meta = await metadataOf(connection, mint);
       // Symbol and update authority are a cheap prefilter; genuine() is the real check.
       if (meta?.symbol !== SYMBOL || !meta.updateAuthority?.equals(registry) || !(await genuine(mint, meta, registry))) return null;
-      return { mint: i.mint as string, name: meta.name, stolen: i.state === 'frozen' };
+      return { mint: i.mint as string, name: meta.name.replace(/^BikeCheck /, ''), stolen: i.state === 'frozen' };
     }),
   );
   return bikes.filter((b): b is OwnedBike => b !== null);

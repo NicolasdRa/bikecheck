@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <header className="shell">
             <div className="shell-inner">
               <Link href="/" className="wordmark">BikeCheck</Link>
-              <span className="specimen">Devnet demo</span>
+              <span className="specimen">Devnet<span className="specimen-more"> demo</span></span>
               <Nav />
               <WalletButton />
             </div>

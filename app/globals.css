@@ -60,7 +60,7 @@ p { text-wrap: pretty; }
   color: var(--on-ink); text-decoration: none;
 }
 .specimen {
-  font: 700 .7rem/1 var(--cond); letter-spacing: .01em;
+  font: 700 .75rem/1 var(--cond); letter-spacing: .02em; white-space: nowrap;
   color: var(--ink); background: var(--amber); padding: .32rem .5rem; border-radius: 4px;
   margin-left: -.6rem;
 }
@@ -75,6 +75,40 @@ p { text-wrap: pretty; }
 .shell .wallet-adapter-button { background: transparent; color: var(--on-ink); border: 1.5px solid var(--ink-line); }
 .shell .wallet-adapter-button:not([disabled]):hover { background: rgb(255 255 255 / 8%); border-color: var(--on-ink-2); }
 .wallet-adapter-button-start-icon { width: 20px; height: 20px; margin-right: .5rem; }
+
+/* Wallet library surfaces, re-skinned as paper */
+.wallet-adapter-modal-overlay, .wallet-adapter-modal { background: rgb(16 40 59 / 55%); }
+.wallet-adapter-modal-wrapper {
+  background: var(--paper); color: var(--ink); font-family: var(--sans);
+  border-radius: var(--radius); box-shadow: var(--shadow); max-width: 380px;
+}
+.wallet-adapter-modal-title { color: var(--ink); font: 700 1.5rem/1.2 var(--cond); padding: 2.6rem 2rem 1.4rem; text-wrap: balance; }
+.wallet-adapter-modal-button-close { background: var(--ground); top: 14px; right: 14px; padding: 10px; }
+.wallet-adapter-modal-button-close svg { fill: var(--ink-2); }
+.wallet-adapter-modal-button-close:hover svg { fill: var(--ink); }
+.wallet-adapter-modal-list { margin: 0 0 1rem; padding: 0 1rem; display: grid; gap: .4rem; }
+.wallet-adapter-modal-list .wallet-adapter-button {
+  background: var(--paper); color: var(--ink); border: 1.5px solid var(--field); border-radius: 10px;
+  height: 52px; font: 600 1rem/1 var(--sans);
+}
+.wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover { background: var(--paper); border-color: var(--ink); }
+.wallet-adapter-modal-list .wallet-adapter-button span { color: var(--ink-2); opacity: 1; font-size: .85rem; }
+.wallet-adapter-modal-list-more { color: var(--ink-2); font: 600 .95rem/1 var(--sans); padding: .4rem 1rem 1.2rem; }
+.wallet-adapter-modal-list-more svg { fill: var(--ink-2); }
+.wallet-adapter-modal-middle { padding: 0 1.5rem 1.5rem; }
+.wallet-adapter-modal-middle svg { display: none; }
+/* The library's no-wallet state has no next step; give one. */
+.wallet-adapter-modal-middle::after {
+  content: 'Install the Phantom wallet, switch it to Devnet, then reload this page.';
+  color: var(--ink-2); text-align: center; text-wrap: balance;
+}
+.wallet-adapter-modal-middle-button { background: var(--ink); border-radius: 10px; font: 600 1rem/1 var(--sans); min-height: 48px; margin-top: .5rem; }
+.wallet-adapter-modal-middle-button:hover { background: var(--ink-hover); }
+.wallet-adapter-dropdown-list {
+  background: var(--paper); box-shadow: var(--shadow); border-radius: 10px; padding: .35rem; font-family: var(--sans);
+}
+.wallet-adapter-dropdown-list-item { color: var(--ink); font: 600 .95rem/1 var(--sans); border-radius: 8px; height: 44px; padding: 0 .9rem; }
+.wallet-adapter-dropdown-list-item:not([disabled]):hover { background: var(--ground); }
 
 main { max-width: 760px; margin: 0 auto; padding: 2rem 1rem 4rem; }
 
@@ -141,7 +175,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   padding: 1.25rem; margin-bottom: 2.5rem;
 }
 .frame-check label {
-  display: block; font: 700 .78rem/1 var(--cond); letter-spacing: .01em;
+  display: block; font: 700 .9rem/1.2 var(--cond); letter-spacing: .01em;
   color: var(--ink-2); margin-bottom: .6rem;
 }
 .frame-row { display: flex; gap: .6rem; }
@@ -189,7 +223,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; margin: 0; }
 .fields > div { padding: .7rem 0; border-top: 1px solid var(--rule); min-width: 0; }
 .fields dt {
-  font: 700 .72rem/1 var(--cond); letter-spacing: .01em;
+  font: 700 .85rem/1.2 var(--cond); letter-spacing: .01em;
   color: var(--ink-2); margin-bottom: .35rem;
 }
 .fields dd { margin: 0; font-size: 1.08rem; overflow-wrap: anywhere; }
@@ -249,11 +283,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .title-row .error, .title-row .hint { margin-top: .8rem; }
 .form { display: grid; gap: 1rem; }
 .form label {
-  display: grid; gap: .4rem; font: 700 .78rem/1 var(--cond); letter-spacing: .01em; color: var(--ink-2);
+  display: grid; gap: .4rem; font: 700 .9rem/1.2 var(--cond); letter-spacing: .01em; color: var(--ink-2);
 }
 .form label input { text-transform: none; letter-spacing: normal; }
 .transfer { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
-.confirm p { margin: 0 0 .75rem; font-weight: 600; }
+.confirm p { margin: 0 0 .9rem; font-size: 1.05rem; font-weight: 600; }
+.confirm .actions > * { flex: 0 1 auto; white-space: nowrap; }
 .register {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.4rem;
@@ -276,10 +311,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   body { font-size: 16px; }
   .shell-inner { flex-wrap: nowrap; gap: .75rem; padding: .55rem 1rem; }
   .wordmark { font-size: 1.15rem; }
-  /* No room on one line; the wallet app shows the network too. */
-  .specimen { display: none; }
+  .specimen { margin-left: -.35rem; padding: .25rem .35rem; font-size: .68rem; }
+  .specimen-more { display: none; }
   .shell nav { gap: .8rem; font-size: .92rem; }
-  .shell .wallet-adapter-button { height: 36px; padding: 0 .65rem; font-size: .85rem; }
+  .shell .wallet-adapter-button { height: 38px; min-height: 38px; padding: 0 .7rem; font-size: .85rem; }
   .shell .wallet-adapter-button-start-icon { display: none; }
   .shell nav a, .shell .wallet-adapter-button { white-space: nowrap; }
   main { padding: 1.4rem 1rem 3rem; }
@@ -300,9 +335,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .actions > * { flex: 1 1 calc(50% - .25rem); }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .shell-inner { gap: .5rem; padding-left: .75rem; padding-right: .75rem; }
   .wordmark { font-size: 1.02rem; }
   .shell nav { gap: .55rem; font-size: .84rem; }
   .shell .wallet-adapter-button { padding: 0 .5rem; font-size: .8rem; }
+}
+
+@media (max-width: 350px) {
+  .specimen { display: none; }
 }

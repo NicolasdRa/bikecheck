@@ -56,10 +56,10 @@ typography:
     lineHeight: 1.35
   label:
     fontFamily: "Barlow Semi Condensed, Barlow, system-ui, sans-serif"
-    fontSize: "0.78rem"
+    fontSize: "0.9rem"
     fontWeight: 700
-    lineHeight: 1
-    letterSpacing: "0.12em"
+    lineHeight: 1.2
+    letterSpacing: "0.01em"
   stamp:
     fontFamily: "Barlow Semi Condensed, Barlow, system-ui, sans-serif"
     fontSize: "3rem"
@@ -199,7 +199,7 @@ components:
 
 Every screen is a page of an official vehicle title, in the lineage of the German Fahrzeugbrief. The app sits on a mint-grey security-paper ground under a deep petrol-ink header band. The core object is a white title document whose top band carries a fine guilloche wave pattern. The bike's status is not a coloured banner: it is a rubber stamp, rotated a few degrees and pressed onto the paper in one ink-settle motion. Stamp ink colour carries the state, and the stamp's words always say it too.
 
-Density follows a printed form. Small uppercase condensed field labels sit over plain values on a two-column grid, separated by hairline rules. Numbers are tabular. Monospace is reserved for wallet addresses, title numbers and the frame-number field. The system is built for daylight and a projector: light theme only, high-contrast ink on paper, standard web controls at 48px.
+Density follows a printed form. Small sentence-case condensed field labels sit over plain values on a two-column grid, separated by hairline rules. Numbers are tabular. Monospace is reserved for wallet addresses, title numbers and the frame-number field. The system is built for daylight and a projector: light theme only, high-contrast ink on paper, standard web controls at 48px.
 
 What it refuses is the category default: a grey app with a coloured status banner and a stack of anonymous white cards.
 
@@ -207,7 +207,8 @@ What it refuses is the category default: a grey app with a coloured status banne
 - Security-tinted ground, petrol-ink header, white document paper.
 - Status as a double-ruled rubber stamp in green, red or slate ink, never colour alone.
 - DIN-lineage grotesk pairing: Barlow for reading, Barlow Semi Condensed for labels, headings, stamps and the wordmark.
-- Form-field density: uppercase labels over values, 2-column grid, hairline rules.
+- Form-field density: sentence-case labels over values, 2-column grid, hairline rules.
+- Capitals belong to stamps and frame numbers only; every other label, button and name is sentence case ("BikeCheck", "Frame number").
 - One amber specimen tag marks the build as a devnet demo.
 
 ## Colors
@@ -259,7 +260,7 @@ A cool, low-chroma paper-and-ink palette where the only saturated colours are st
 - **Title** (700, 1.3rem, 1.2): section headings inside documents (History, the stamp key) and title-row names (1.35rem).
 - **Body** (500, 17px / 16px under 600px, 1.5): all reading text. Ledes at 1.2rem in `ink-2`.
 - **Instruction** (600, 1.2rem, 1.35, balanced): the single plain action line directly beside or under the stamp.
-- **Label** (700, 0.72–0.78rem, 0.12em, uppercase, condensed, `ink-2`): field labels over values and form labels.
+- **Label** (700, 0.85–0.9rem, 1.2, 0.01em, sentence case, condensed, `ink-2`): field labels over values (0.85rem) and form labels (0.9rem).
 - **Stamp** (700, uppercase, condensed): 3rem main line on the document (2.6rem on phone, 1.9rem for NOT REGISTERED), 0.95rem small; sub-line 600 at 0.78–0.9rem, 0.14em.
 - **Mono** (500, 0.98rem, 1.4): addresses and title links in field values; title number in the document head at 1.05rem, 0.06em; the frame-number field at 1.35rem, 0.08em, uppercase.
 
@@ -274,7 +275,7 @@ A single centred column, 760px max, with a 1rem side gutter, used for both the i
 
 Inside the title document, the inset is 1.5rem (1.1rem under 600px). Fields form a two-column grid with a 1.5rem column gap; each field is a hairline-topped cell with 0.7rem vertical padding. The stamp key on home is a 11rem stamp column beside its explanation, collapsing to one column on phone.
 
-One breakpoint at 600px: the navigation drops to its own full-width row under the wordmark, the frame-number field and Check button stack, form grids collapse to one column and action buttons pair up two per row.
+Main breakpoint at 600px: the header stays on one line (wordmark 1.15rem, short "Devnet" tag, nav 0.92rem, 38px wallet button without icon; at 420px and below wordmark 1.02rem, nav 0.84rem; under 350px the tag hides), the frame-number field and Check button stack, form grids collapse to one column and action buttons pair up two per row.
 
 ## Elevation & Depth
 
@@ -297,13 +298,13 @@ The stamp is the one shape with attitude: a 5px double border in its own ink (7p
 ### Buttons
 Solid, plain, 48px tall and standard.
 - **Shape:** gently rounded (10px), 1.5px border.
-- **Primary:** petrol ink on paper text, 600 weight, `0 1.15rem` padding. On home the Check button is 60px tall, condensed 700, uppercase, 0.06em.
+- **Primary:** petrol ink on paper text, 600 weight, `0 1.15rem` padding. On home the Check button is 60px tall, condensed 700 at 1.15rem.
 - **Hover / Focus:** background shifts to raised ink over 0.15s; press moves the button down 1px; focus is a 3px record-blue outline offset 2px. Disabled drops to 50% opacity.
 - **Secondary:** paper background, `field` border that turns ink on hover.
 - **Danger:** stolen red with white text, deeper red on hover. Used for the stolen report only.
 
 ### Chips
-- **Specimen tag:** amber block, ink text, condensed 700 at 0.7rem, 0.1em uppercase, 4px corners. One per screen, in the header beside the wordmark.
+- **Specimen tag:** amber block, ink text, condensed 700 at 0.75rem (0.68rem on phone, reading "Devnet"), 4px corners. One per screen, in the header beside the wordmark.
 
 ### Cards / Containers
 - **Corner Style:** 14px.
@@ -319,13 +320,19 @@ Solid, plain, 48px tall and standard.
 - **Frame-number field:** 60px, mono 1.35rem uppercase with 0.08em tracking, 2px ink border. Its placeholder drops to sentence case.
 
 ### Navigation
-Text links on the ink band in Barlow 600: `on-ink-2` at rest, `on-ink` on hover, and the current page gets `on-ink` plus a 2px amber underline. The wallet button is a 42px outline button on the band. On phone the links wrap to their own row under the wordmark.
+Text links on the ink band in Barlow 600: `on-ink-2` at rest, `on-ink` on hover, and the current page gets `on-ink` plus a 2px amber underline. The wallet button is a 42px outline button on the band labelled "Connect" (38px on phone). The header never wraps: on phone it compresses instead (see Layout).
 
 ### Status Stamp (signature)
 The status pressed onto the title. Uppercase condensed main line (REGISTERED, STOLEN, NOT REGISTERED, NO HOLDER) over a tracked sub-line (Shop-verified, Title frozen, No title found, Title not held), inside a double rule in the state's ink, rotated -3deg. On the document it overlaps the head band (pulled up 2.4rem), multiplies into the paper and lands with one press: 0.55s from 1.07 scale, 1.2px blur and 70% opacity to rest, on `cubic-bezier(.16, 1, .3, 1)`. Reduced motion shows it at rest. A small variant without the sub-line keys outcomes on home and in title rows.
 
 ### Title Document (signature)
-The core surface. Deep-mint head band with the guilloche, "BikeCheck" in condensed tracked caps on the left and "No." plus the title number in mono on the right. Then the stamp and instruction, any notice, the bike name and the two-column field grid, and the History timeline on paper wash: a 1px `field` spine with 9px dots filled green for register and transfer, red for stolen, ochre-ringed for unrecognised, each line linked to the explorer.
+The core surface. Deep-mint head band with the guilloche, "BikeCheck title" in condensed sentence case on the left and "No." plus the title number in mono on the right. Then the stamp and instruction, any notice, the bike name and the two-column field grid, and the History timeline on paper wash: a 1px `field` spine with 9px dots filled green for register and transfer, red for stolen, ochre-ringed for unrecognised, each line linked to the explorer.
+
+### Confirm Step
+A destructive action (report stolen) never uses a browser dialog: the card's action row is replaced in place by one bold question line and two buttons, the danger action named for what it does ("Yes, freeze title") and Cancel. While the wallet waits, the danger button reads "Waiting for wallet…".
+
+### Wallet Dialog
+The wallet library's modal and dropdown are re-skinned as paper: 55% petrol-ink overlay, paper sheet with 14px corners and paper lift, condensed title, wallets as 52px secondary-style rows. When no wallet is detected it states the next step: install Phantom, switch to Devnet, reload.
 
 ### QR Sticker
 A white 16px-cornered sticker with a "BikeCheck" condensed mark, a 176px ink-on-white QR code and a short caption, surrounded by a dashed cut line. Centred under the document.
@@ -335,7 +342,7 @@ A white 16px-cornered sticker with a "BikeCheck" condensed mark, a 176px ink-on-
 ### Do:
 - **Do** show status as a stamp with both lines of text in its ink: `ok` registered, `bad` stolen, `slate` nothing on file.
 - **Do** put one plain instruction line right next to the stamp, in instruction weight (600, 1.2rem).
-- **Do** lay out record data as uppercase condensed labels (0.72–0.78rem, 0.12em) over values on a 2-column grid with `rule` hairlines.
+- **Do** lay out record data as sentence-case condensed labels (0.85rem) over values on a 2-column grid with `rule` hairlines.
 - **Do** use JetBrains Mono and tabular figures for addresses, title numbers, frame numbers and dates.
 - **Do** keep every paper surface on the single paper-lift shadow and 14px corners.
 - **Do** keep the DEVNET DEMO specimen tag visible in the header.
