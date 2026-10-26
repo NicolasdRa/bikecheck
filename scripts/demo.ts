@@ -7,7 +7,7 @@ import { getBike } from '../lib/bike';
 import { lookup } from '../lib/frame';
 
 const registryKey = registry().publicKey;
-const appUrl = process.env.APP_URL ?? 'https://bikecheck.vercel.app';
+const appUrl = process.env.APP_URL ?? 'https://bike-checked.vercel.app';
 const c = connection();
 
 // Derived from the registry secret, so a re-run gets the same owner and can finish a half-done setup.
