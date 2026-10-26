@@ -1,0 +1,275 @@
+# Bike Pass: Product Requirements Document
+
+**Status:** Ready for implementation · **Deadline:** demo-ready by tomorrow (HTW MVP Challenge, Superteam Germany Workshop 2)
+**Builder:** solo, TypeScript only (no Rust / Anchor) · **Network:** Solana **devnet** only
+
+> Instructions for the implementing agent: build exactly the scope marked **MUST**. Build **SHOULD** items only once every MUST item works end to end on devnet. Do not start **STRETCH** items before that. Where this document makes a technical decision, follow it. Where it doesn't, choose the simplest option and note it in the README.
+
+---
+
+## 1. Summary
+
+Bike Pass gives every bicycle a digital ownership title on Solana, like the registration papers of a car. The title is linked to the bike's frame number.
+
+- **Shops** register a bike when they sell it, and the title goes to the owner's wallet.
+- **Anyone** can type in a frame number and see whether the bike is registered, how many owners it has had, and whether it has been reported stolen. No account is needed.
+- **Owners** can transfer the title when they sell the bike, and report it stolen. A stolen bike's title is frozen and cannot be transferred.
+
+One-line pitch: *"Check a used bike before you pay for it. No title in the seller's wallet, no deal."*
+
+**Core buyer rule:** a registered bike is only safe to buy if the seller can move the title to the buyer. "Registered" alone is not "safe": a thief can sell a registered bike before the owner reports it.
+
+## 2. Problem and context
+
+The figures below go into the README and the pitch. Do not change them.
+
+- **Thefts:** Berlin recorded **20,459 bicycle thefts in 2025**, and only **4.9%** were solved. Source: Berlin Senate answer S19-25617, April 2026: https://pardok.parlament-berlin.de/starweb/adis/citat/VT/19/SchrAnfr/S19-25617.pdf
+- **Registration exists but is little used:** The Berlin police offer free voluntary bike registration, but only **6,950 bikes** were registered in 2025 (same source).
+- **Buyers carry the risk:** Under §935 BGB, the original owner can reclaim a stolen bike even from a buyer acting in good faith. Today the buyer can only ask a police station or get a handwritten sales contract. Source: https://www.deutsche-handwerks-zeitung.de/?p=160251
+- **What's missing:** Existing police registration records the owner at the moment of registration. Private resales between strangers, where stolen bikes are sold, leave no shared, checkable record.
+
+## 3. Why Solana (judging criterion: "a specific benefit over a simpler alternative")
+
+1. **Public, checkable title history.** Ownership changes between private parties are recorded publicly and permanently, and anyone (buyer, shop, insurer, marketplace) can check them for free without an account at our service. The MVP still has one operator (the registry); say so, and do not claim "no central operator".
+2. **Rules enforced by the token program.** A frozen (stolen) title cannot be transferred. The SPL Token-2022 program enforces this onchain, not our server.
+3. **The operator cannot take your title.** Only the owner's signature can move a title. The registry can freeze it, but it can never transfer it to someone else. A normal database operator could silently change the owner; here that is impossible.
+4. **Atomic sale (STRETCH).** Payment in a stablecoin and the title transfer happen in one transaction, so either both succeed or neither does.
+5. **Gasless for users.** The registry pays all fees (fractions of a cent), so owners and buyers never need SOL.
+
+**Map to the four judging criteria (Workshop 1, slide 57):**
+1. *Useful:* a buyer on Kleinanzeigen, a real Berlin theft problem (§2).
+2. *Solana makes sense:* points 1 to 4 above. Use the workshop's own framing: "wallet-controlled assets, not platform-controlled accounts" (slide 18).
+3. *It works:* one complete flow, register → check → transfer → stolen → refused, shown live.
+4. *You can explain it:* one slide on what we learned (finality levels, atomic transactions, why the registry is a trust anchor) and one on what comes next (§13).
+
+## 4. Users and roles
+
+| Role | Who | Can do |
+|---|---|---|
+| **Registry / Shop** | Operator of Bike Pass, standing in for a partner bike shop. Holds the registry keypair. | Register bikes (mint titles), act as freeze authority, pay all fees |
+| **Owner** | Person whose wallet holds a title | View their bikes, transfer a title, report stolen, report recovered |
+| **Buyer / Public** | Anyone, no wallet needed | Check a bike by frame number or QR code, see status and history |
+
+## 5. Scope
+
+### MUST
+1. **Setup script** that creates the registry keypair, funds it on devnet and writes `.env.local`.
+2. **Register a bike** (shop page, protected by an admin key). This mints a title to an owner wallet.
+3. **Check a bike** by frame number (public page): status, details, current owner (shortened address), ownership history.
+4. **Public bike page** with a QR code that links to it (meant to be printed as a sticker on the frame).
+5. **My bikes** page (wallet connected): list owned titles.
+6. **Transfer** a title to another wallet (gasless).
+7. **Report stolen / report recovered** (gasless). Reporting freezes the title, and recovering unfreezes it.
+8. **README** with setup, run, demo script and architecture.
+9. **Public HTTPS deployment.** Phones in the Phantom browser cannot open `localhost`, so the phone demo needs a public URL. Preferred: one long-running Node process on a small VPS (e.g. Hetzner) behind Caddy, which gets the HTTPS certificate automatically. Fallback: Vercel (zero setup for Next.js, but serverless, see §8.6 and §9). Keep `npm run dev` on the laptop as the last fallback.
+
+### SHOULD
+- Ownership history timeline with Solana Explorer links for every event.
+- **Seller proof:** on `/my`, the owner taps "Show proof". The wallet signs the message `bikepass:proof:<mint>:<unix time>` (`signMessage`, no transaction, no fee). The page shows a QR code to `/bike/<mint>?sig=…&t=…`. The bike page checks the signature against the current owner (`tweetnacl`, already installed with web3.js) and shows "Seller owns this title" if it is valid and less than 5 minutes old.
+- Mobile-friendly layout, since the demo runs on phones in the Phantom in-app browser.
+
+### STRETCH
+- **Atomic sale:** a buyer pays a demo stablecoin and receives the title in one transaction (see §8.6).
+
+### OUT OF SCOPE
+Photos and file uploads, self-registration by owners, user accounts or email, real police integration, mainnet, a custom Rust/Anchor program, a database. Any server state beyond the `.env.local` config must live onchain or in memory.
+
+## 6. Tech stack (fixed)
+
+- **Framework:** Next.js 15 (App Router) + TypeScript, frontend and API routes in one project.
+- **Solana libraries:** `@solana/web3.js` v1, `@solana/spl-token` 0.4.x, `@solana/spl-token-metadata`. Use v1, not `@solana/kit`: it is mature, well documented and has every API needed here.
+- **Wallet:** `@solana/wallet-adapter-react` + `-react-ui`, with `wallets={[]}` (Wallet Standard auto-detects Phantom, Solflare, Backpack). Render `WalletMultiButton` client-only via `next/dynamic` with `ssr:false`.
+- **Other packages:** `qrcode.react` for QR codes, `bs58`, `server-only`.
+- **Styling:** plain CSS, no UI framework needed.
+- **Install note:** if React 19 causes peer-dependency conflicts, install with `npm install --legacy-peer-deps`.
+
+## 7. Onchain design
+
+### 7.1 Frame number → hash
+- **Normalize:** uppercase, then remove every character that is not `A–Z` or `0–9`. For example `wbk 1234-ab` becomes `WBK1234AB`.
+- **Hash:** `frameHash = sha256("bikepass:v1:" + normalized)`, as hex. Never store the raw frame number onchain.
+- **Same function everywhere:** put the normalize and hash code in one shared module so the browser and the server always produce the same result.
+
+### 7.2 One mint per bike, at a deterministic address (key decision)
+- **Address:** each bike's title is a **Token-2022 mint** created with `SystemProgram.createAccountWithSeed`:
+  - `base` = registry public key
+  - `seed` = first 32 hex characters of `frameHash`
+  - `programId` = `TOKEN_2022_PROGRAM_ID`
+- **Lookup:** `mint = await PublicKey.createWithSeed(registry, seed, TOKEN_2022_PROGRAM_ID)`.
+- **Why this approach:**
+  - Anyone can compute the title's address straight from a frame number, so no index or database is needed.
+  - The same frame number cannot be registered twice: the account already exists and the transaction fails. Handle that case with a clear "already registered" message.
+
+### 7.3 Mint configuration
+- **Basics:** `decimals = 0`, supply 1.
+- **Authorities:** mint authority = registry, **removed after minting** with `setAuthority` to `null`, so the token is a one-of-one title. **Freeze authority = registry**, used for theft reports.
+- **Extensions:** `MetadataPointer` (pointing to the mint itself) + `TokenMetadata`:
+  - `name`: `Bike Pass <make> <model>`, truncated to 32 characters
+  - `symbol`: `BIKEPASS`
+  - `uri`: `""`
+  - `additionalMetadata`: `frameHash`, `make`, `model`, `color`, `registeredAt` (ISO date), `verifiedBy` (shop name from env)
+- **Sizing:** allocate the account with `getMintLen([MetadataPointer])` and fund it with rent for `mintLen + TYPE_SIZE + LENGTH_SIZE + pack(metadata).length`. This is the standard Token-2022 metadata pattern.
+- **Do not use the NonTransferable extension.** Titles must be transferable.
+
+### 7.4 Registration transaction (single transaction, registry signs)
+1. `createAccountWithSeed` (the mint)
+2. `initializeMetadataPointer`
+3. `initializeMint` (decimals 0, mint authority = registry, freeze authority = registry)
+4. `initialize` token metadata, then `updateField` once for each additional field
+5. `createAssociatedTokenAccountIdempotent` for the owner (Token-2022)
+6. `mintTo` 1 to the owner's associated token account
+7. `setAuthority` MintTokens → `null`
+8. Memo: `bikepass:register:<frameHash>`
+
+If the transaction would exceed the size limit, split the metadata `updateField` calls into a second transaction. If that second transaction fails, the API retries it (setting a field again is safe), so a bike never stays half-registered. The second transaction carries the memo `bikepass:register-meta`, so the history does not show it as an edit.
+
+### 7.5 Reading state (all from the chain)
+- **Exists?** `getAccountInfo(mint)` is not null.
+- **Details:** read the Token-2022 metadata from the mint (`getTokenMetadata`).
+- **Current owner:** `getTokenLargestAccounts(mint)`; take the account with amount 1, then `getAccount(..., TOKEN_2022_PROGRAM_ID)` to get its `.owner`.
+- **Stolen?** That token account's `.isFrozen === true`.
+- **History:** `getSignaturesForAddress(mint)`, then fetch each parsed transaction and classify it by its memo: `register`, `register-meta`, `transfer`, `stolen`, `recovered`, `sale`, `edit`. Show the oldest event first, with the date and an Explorer link. Count owners from the register and transfer events.
+- **Metadata edits are always visible.** The registry stays metadata update authority, so it can change make, model or color after registration. Any later `updateField` must carry the memo `bikepass:edit:<field>` and shows as "Details changed: <field> (by registry)". Any transaction that touches the mint without a known memo shows as **"Unrecognized change"** with its Explorer link, never hidden. This way a silent edit without a memo still shows up. No edit UI in the MVP; this rule only makes edits visible.
+
+### 7.6 Gasless transaction pattern (used for transfer, stolen, recovered)
+1. The browser calls an API route with the action parameters.
+2. The server **validates** (see §8), then builds the transaction with `feePayer = registry` and a fresh blockhash, then calls `partialSign(registry)`. It returns the transaction as base64, serialized with `requireAllSignatures:false`.
+3. The browser deserializes it, calls `wallet.signTransaction`, sends it with `connection.sendRawTransaction`, then confirms.
+4. The registry signature covers the whole message, so the client cannot alter the transaction.
+
+## 8. Features and acceptance criteria
+
+### 8.1 Setup script: `npm run setup` (`scripts/setup.ts`, run with `tsx`)
+- Creates the registry keypair in `registry.json`, or reuses it if it exists, and adds the file to `.gitignore`.
+- If the balance is under 0.5 SOL, it tries a devnet airdrop. If that fails, it prints the address and tells the user to fund it at https://faucet.solana.com, then exits cleanly.
+- Writes `.env.local` with:
+  - `NEXT_PUBLIC_RPC_URL`
+  - `NEXT_PUBLIC_REGISTRY`
+  - `NEXT_PUBLIC_SHOP_NAME`
+  - `REGISTRY_SECRET_KEY` (JSON array)
+  - `ADMIN_KEY` (random)
+  - stretch only: `NEXT_PUBLIC_DEMO_USD_MINT`
+- Prints the admin URL.
+- **Accepted when** running it on a fresh clone produces a working `.env.local`.
+
+### 8.2 Register a bike: `/shop`
+- **Admin key:** a password field on the page, kept in `sessionStorage` and sent as the `x-admin-key` header. Never put it in the URL: the URL is visible on the projector, in browser history and in server logs.
+- **Form fields:** frame number, make, model, color, owner wallet address. The owner address can be pasted, or filled with a "use my connected wallet" button.
+- **API:** `POST /api/register`, which checks the admin key, validates the inputs and sends the transaction from §7.4.
+- **On success:** shows a link to the bike page and its QR code.
+- **Accepted when:**
+  - registering a new frame number creates a title in the owner's wallet, visible on the bike page within ~5 s;
+  - registering the same frame number again, even typed differently (`wbk-1234` vs `WBK 1234`), shows "already registered";
+  - a wrong admin key returns 401.
+
+### 8.3 Check a bike: `/` and `/bike/[mint]`
+- **Home:** a large search box: "Enter the frame number". Submitting it computes the mint address in the browser and navigates to `/bike/<mint>`.
+- **`GET /api/bike?mint=` returns:** `{ exists, status: "registered" | "stolen", make, model, color, verifiedBy, registeredAt, owner, ownersCount, history[] }`.
+- **Bike page shows:**
+  - a big status banner: **green "Registered · Shop-verified"** with the line "Only buy if the seller transfers this title to you", **red "REPORTED STOLEN, do not buy"**, or **grey "Not registered: ask the seller for proof of ownership"**;
+  - the details and the current owner (shortened address);
+  - the history timeline;
+  - a QR code for this page.
+- **Accepted when:** each status renders correctly, works without a wallet, and works on a phone.
+
+### 8.4 My bikes: `/my`
+- Connect a wallet, then list every Token-2022 account the wallet owns (`getParsedTokenAccountsByOwner` with the Token-2022 program) whose mint has `symbol = BIKEPASS` and metadata update authority = registry.
+- **Each bike card offers:** View, Transfer, Report stolen / Report recovered.
+- **Accepted when:** a newly registered bike appears and frozen bikes show as stolen.
+
+### 8.5 Transfer, stolen and recovered actions
+- **`POST /api/tx/transfer { mint, from, to }`:**
+  - Server checks: `from` is the current owner, `to` is a valid address different from `from`, and the bike is not frozen.
+  - Builds: `createAssociatedTokenAccountIdempotent` for `to` (paid by the registry), `transferChecked` 1 (authority `from`), and memo `bikepass:transfer`.
+- **`POST /api/tx/stolen { mint, owner, stolen: boolean }`:**
+  - Server checks: `owner` is the current owner.
+  - Builds: memo `bikepass:stolen` or `bikepass:recovered`, **signed by the owner** (memo instruction with the owner as signer key), plus `freezeAccount` or `thawAccount` on the owner's token account (authority: registry).
+  - The owner's signature on the memo is the proof that the owner asked for the action.
+- **Accepted when:**
+  - a transfer moves the title, and the bike page shows the new owner and owner count +1;
+  - reporting stolen turns the bike page red and makes any later transfer fail (the API refuses, and the token program would reject it anyway);
+  - reporting recovered turns it green again;
+  - none of these actions requires the user to hold SOL.
+
+### 8.6 STRETCH: Atomic sale `/sell/[mint]`
+- **Demo stablecoin:** the setup script also creates a demo stablecoin mint "dUSD" (6 decimals, registry is mint authority). Add a "Get 100 test dUSD" button for buyers. A demo-owned stablecoin avoids depending on an external USDC faucet. Mention in the README that devnet USDC could replace it.
+- **Flow:**
+  1. The seller sets a price, and the page shows a QR code linking to `/buy/<offerId>`. Offers are kept in an in-memory `Map` on the server. This Map works on a single VPS process. It does **not** work on Vercel (each request can hit a different instance).
+  2. The buyer scans it, connects a wallet and taps "Buy".
+  3. The server builds one transaction:
+     - `createAssociatedTokenAccountIdempotent` for the buyer's bike account and the seller's dUSD account;
+     - `transferChecked` bike seller → buyer;
+     - `transferChecked` dUSD buyer → seller;
+     - memo `bikepass:sale:<price>`.
+  4. The registry pays the fee and partially signs. The buyer signs, and the server stores the transaction.
+  5. The seller's page polls, shows "Buyer accepted, sign now" with a countdown (the blockhash expires in about 60 s), and the seller signs and sends.
+  6. If the blockhash expires, the offer resets and both sign again.
+- **Accepted when:** after one confirmed transaction the buyer owns the title and the seller holds the dUSD. If the buyer has too little dUSD, the transaction fails and nothing moves.
+
+## 9. Non-functional requirements
+- **Network:** devnet only. Show a visible "DEVNET DEMO" badge in the header.
+- **No personal data onchain:** no names, emails or raw frame numbers.
+- **Secrets:** `REGISTRY_SECRET_KEY` and `ADMIN_KEY` are used only server-side (no `NEXT_PUBLIC_` prefix). Import `server-only` in server modules.
+- **Fee protection:** rate-limit the transaction-building routes, for example max 10 requests per minute per IP, using an in-memory map. This works on a single VPS process. On Vercel it is best-effort only (per instance); that is acceptable for a devnet demo.
+- **RPC:** the public devnet RPC rate-limits hard, and the history view makes one call per event. Use a free devnet RPC key (Helius or QuickNode) in `NEXT_PUBLIC_RPC_URL`, and cache `/api/bike` results for ~10 s.
+- **Errors:** plain-language messages, for example "This bike is reported stolen and can't be transferred."
+- **Mobile:** must work inside the Phantom app's built-in browser. The README explains that phones must open links there, and that Phantom must be switched to devnet or testnet mode.
+
+## 10. Project structure (suggested)
+```
+scripts/setup.ts
+lib/config.ts        public env and constants
+lib/frame.ts         normalize + hash + mint address derivation (shared client/server)
+lib/bike.ts          read status/owner/history from chain
+lib/server.ts        connection, registry keypair, rate limiting (server-only)
+app/page.tsx         search
+app/bike/[mint]/page.tsx
+app/shop/page.tsx
+app/my/page.tsx
+app/sell/[mint]/page.tsx, app/buy/[offerId]/page.tsx   (stretch)
+app/api/register, api/bike, api/tx/transfer, api/tx/stolen, api/sale (stretch)
+components/Providers.tsx, WalletButton.tsx, StatusBanner.tsx, History.tsx
+```
+
+## 11. Testing checklist (run on devnet before handing over)
+1. `npm run setup` works on a fresh clone. `npm run build` passes with no type errors.
+1b. One small test for `lib/frame.ts`: `wbk 1234-ab`, `WBK1234AB` and `wbk-1234-AB` give the same hash and the same mint address.
+2. Register frame `WBK1234AB` to wallet A, then check that the bike page is green with 1 owner.
+3. Register `wbk-1234 ab` again and confirm it shows "already registered".
+4. Transfer A → B, then confirm the owner is B with 2 owners.
+5. B reports the bike stolen. Confirm the page is red and that a transfer B → A is refused.
+6. B reports it recovered. Confirm the page is green.
+7. Search an unknown frame number and confirm the grey "not registered" state.
+8. Repeat steps 2 and 4 on a phone in the Phantom in-app browser.
+9. (Stretch) Run an atomic sale with sufficient and with insufficient dUSD.
+
+## 12. Demo script (about 3 min, for the README)
+1. **Problem (30 s):** start with the personal story: "My bike was stolen twice in Berlin." Then the Berlin numbers. "Would you know if the bike you're buying on Kleinanzeigen is stolen?"
+2. **Shop registers a bike:** a title lands in the owner's phone wallet.
+3. **Buyer checks the frame number:** green, shop-verified, 1 owner.
+4. **Sale:** title transfer (or the atomic sale if built). Owner count goes to 2.
+5. **Theft:** the owner reports it stolen, the page turns red, and a resale attempt is refused onchain.
+6. **Why Solana, limits and next steps (30 s):** see §13.
+
+Prepare 2–3 funded test wallets in advance. The judges want the app shown live, not a video; keep a screen recording only as an emergency backup.
+
+**Let the judges try it:** pre-register two demo bikes (one green, one reported stolen). Put the live URL and both bike QR codes on the last slide, so judges can scan them on their own phones without a wallet.
+
+## 13. Known limitations (state these openly in the pitch)
+- **First registration is the trust anchor.** That's why only the registry/shop can mint in the MVP. Self-registration is deliberately out of scope.
+- **Frame numbers can be filed off**, and short frame numbers can be guessed from their hash.
+- **Freezing relies on the registry as freeze authority**, which is a trusted party.
+- **It doesn't stop theft.** It reduces the resale value of stolen bikes.
+- **Gap before the theft report.** A thief can sell before the owner reports. The buyer rule ("seller must transfer the title") closes this gap; the stolen flag alone does not.
+- **Lost wallet = stuck title.** If an owner loses their wallet, the title cannot move. Real version: the shop re-issues the title after an ID check.
+- **Cold start.** Almost no bike has a title today, so most checks show grey. Adoption depends on shops registering bikes at sale.
+- **Wallet addresses are public.** Anyone who scans the sticker sees the owner's wallet address and history. Under GDPR a wallet address can be personal data; a real version needs a privacy review.
+
+**Prior art to name:** Collector Crypt tokenizes physical trading cards on Solana, but it locks the cards in a vault, so token and item cannot separate. A bike rides around. The frame number is the only link, and that is the weak point to state openly.
+
+**Next steps:** Superteam Germany grant (up to 10K USDG) or the Colosseum hackathon, bike-shop and police coding-event partners, multi-issuer support (several shops), photo hashes, insurance integration, mainnet.
+
+## 14. Deliverables
+- Git repository with the README: problem, solution, why Solana, setup in under 5 commands, demo script, architecture diagram (text or Mermaid), limitations.
+- `.env.example` (no secrets committed).
+- Working local demo (`npm run dev`), and the public HTTPS deployment from MUST 9 with the env variables set (secrets readable only by the app user on the server).
