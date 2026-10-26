@@ -9,3 +9,5 @@ registry.json
 .DS_Store
 .vercel
 .impeccable/review/
+pnpm-lock.yaml
+pnpm-workspace.yaml
