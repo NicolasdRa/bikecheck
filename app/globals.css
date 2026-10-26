@@ -342,6 +342,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .shell .wallet-adapter-button { padding: 0 .5rem; font-size: .8rem; }
 }
 
-@media (max-width: 350px) {
+@media (max-width: 380px) {
+  .shell-inner { gap: .4rem; }
+  .shell nav { gap: .45rem; }
+}
+
+@media (max-width: 359px) {
   .specimen { display: none; }
 }

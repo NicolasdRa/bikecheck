@@ -275,7 +275,7 @@ A single centred column, 760px max, with a 1rem side gutter, used for both the i
 
 Inside the title document, the inset is 1.5rem (1.1rem under 600px). Fields form a two-column grid with a 1.5rem column gap; each field is a hairline-topped cell with 0.7rem vertical padding. The stamp key on home is a 11rem stamp column beside its explanation, collapsing to one column on phone.
 
-Main breakpoint at 600px: the header stays on one line (wordmark 1.15rem, short "Devnet" tag, nav 0.92rem, 38px wallet button without icon; at 420px and below wordmark 1.02rem, nav 0.84rem; under 350px the tag hides), the frame-number field and Check button stack, form grids collapse to one column and action buttons pair up two per row.
+Main breakpoint at 600px: the header stays on one line (wordmark 1.15rem, short "Devnet" tag, nav 0.92rem, 38px wallet button without icon; at 420px and below wordmark 1.02rem, nav 0.84rem; under 360px the tag hides), the frame-number field and Check button stack, form grids collapse to one column and action buttons pair up two per row.
 
 ## Elevation & Depth
 
