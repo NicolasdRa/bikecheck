@@ -4,8 +4,17 @@ import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { PUBLIC_RPC_URL } from '@/lib/config';
 
+// Short labels so the phone header fits on one line.
+const LABELS = {
+  'change-wallet': 'Change wallet', connecting: 'Connecting…', 'copy-address': 'Copy address',
+  copied: 'Copied', disconnect: 'Disconnect', 'has-wallet': 'Connect', 'no-wallet': 'Connect',
+};
+
 export const WalletButton = dynamic(
-  async () => (await import('@solana/wallet-adapter-react-ui')).WalletMultiButton,
+  async () => {
+    const { BaseWalletMultiButton } = await import('@solana/wallet-adapter-react-ui');
+    return function WalletButton() { return <BaseWalletMultiButton labels={LABELS} />; };
+  },
   { ssr: false },
 );
 

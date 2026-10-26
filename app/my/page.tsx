@@ -49,7 +49,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
     if (!signMessage) return setError('This wallet cannot sign messages.');
     try {
       const t = Math.floor(Date.now() / 1000);
-      const sig = await signMessage(new TextEncoder().encode(`bikepass:proof:${bike.mint}:${t}`));
+      const sig = await signMessage(new TextEncoder().encode(`bikecheck:proof:${bike.mint}:${t}`));
       setProof(`/bike/${bike.mint}?sig=${b64url(sig)}&t=${t}`);
     } catch (e) {
       setError((e as Error).message || 'Signing was cancelled.');

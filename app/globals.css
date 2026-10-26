@@ -56,11 +56,11 @@ p { text-wrap: pretty; }
   display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem;
 }
 .wordmark {
-  font: 700 1.4rem/1 var(--cond); letter-spacing: .04em; text-transform: uppercase;
+  font: 700 1.4rem/1 var(--cond); letter-spacing: .01em;
   color: var(--on-ink); text-decoration: none;
 }
 .specimen {
-  font: 700 .7rem/1 var(--cond); letter-spacing: .1em; text-transform: uppercase;
+  font: 700 .7rem/1 var(--cond); letter-spacing: .01em;
   color: var(--ink); background: var(--amber); padding: .32rem .5rem; border-radius: 4px;
   margin-left: -.6rem;
 }
@@ -141,7 +141,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   padding: 1.25rem; margin-bottom: 2.5rem;
 }
 .frame-check label {
-  display: block; font: 700 .78rem/1 var(--cond); letter-spacing: .12em; text-transform: uppercase;
+  display: block; font: 700 .78rem/1 var(--cond); letter-spacing: .01em;
   color: var(--ink-2); margin-bottom: .6rem;
 }
 .frame-row { display: flex; gap: .6rem; }
@@ -150,7 +150,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   border: 2px solid var(--ink);
 }
 .frame-row input::placeholder { text-transform: none; letter-spacing: .02em; font-size: 1.05rem; }
-.frame-row button { min-height: 60px; padding: 0 1.8rem; font: 700 1.15rem/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
+.frame-row button { min-height: 60px; padding: 0 1.8rem; font: 700 1.15rem/1 var(--cond); letter-spacing: .01em; }
 
 .legend h2 { font: 700 1.3rem/1.2 var(--cond); margin: 0 0 .5rem; }
 .legend ul { list-style: none; margin: 0; padding: 0; }
@@ -170,7 +170,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   background: var(--ground-deep) url(/guilloche.svg) left center repeat-x;
   border-bottom: 1px solid var(--rule);
 }
-.doc-name { margin: 0; font: 700 1rem/1.2 var(--cond); letter-spacing: .1em; text-transform: uppercase; }
+.doc-name { margin: 0; font: 700 1rem/1.2 var(--cond); letter-spacing: .01em; }
 .doc-no { font: 500 1.05rem/1.2 var(--mono); letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 .doc-status {
   display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem;
@@ -189,7 +189,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; margin: 0; }
 .fields > div { padding: .7rem 0; border-top: 1px solid var(--rule); min-width: 0; }
 .fields dt {
-  font: 700 .72rem/1 var(--cond); letter-spacing: .12em; text-transform: uppercase;
+  font: 700 .72rem/1 var(--cond); letter-spacing: .01em;
   color: var(--ink-2); margin-bottom: .35rem;
 }
 .fields dd { margin: 0; font-size: 1.08rem; overflow-wrap: anywhere; }
@@ -228,7 +228,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   background: #fff; border-radius: 16px; box-shadow: var(--shadow);
   outline: 1.5px dashed var(--field); outline-offset: 6px;
 }
-.sticker-mark { font: 700 .9rem/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; }
+.sticker-mark { font: 700 .9rem/1 var(--cond); letter-spacing: .01em; }
 .sticker svg { display: block; }
 .sticker figcaption { font-size: .9rem; font-weight: 600; color: var(--ink-2); }
 
@@ -249,7 +249,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .title-row .error, .title-row .hint { margin-top: .8rem; }
 .form { display: grid; gap: 1rem; }
 .form label {
-  display: grid; gap: .4rem; font: 700 .78rem/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2);
+  display: grid; gap: .4rem; font: 700 .78rem/1 var(--cond); letter-spacing: .01em; color: var(--ink-2);
 }
 .form label input { text-transform: none; letter-spacing: normal; }
 .transfer { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
@@ -273,9 +273,14 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 
 @media (max-width: 600px) {
   body { font-size: 16px; }
-  .shell-inner { gap: .5rem 1rem; }
-  .shell nav { order: 3; flex-basis: 100%; gap: 1.2rem; }
-  .shell-inner > .wallet-adapter-dropdown, .shell-inner > .wallet-adapter-button { margin-left: auto; }
+  .shell-inner { flex-wrap: nowrap; gap: .75rem; padding: .55rem 1rem; }
+  .wordmark { font-size: 1.15rem; }
+  /* No room on one line; the wallet app shows the network too. */
+  .specimen { display: none; }
+  .shell nav { gap: .8rem; font-size: .92rem; }
+  .shell .wallet-adapter-button { height: 36px; padding: 0 .65rem; font-size: .85rem; }
+  .shell .wallet-adapter-button-start-icon { display: none; }
+  .shell nav a, .shell .wallet-adapter-button { white-space: nowrap; }
   main { padding: 1.4rem 1rem 3rem; }
   .frame-check { padding: 1rem; }
   .frame-row { flex-direction: column; }
@@ -292,4 +297,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .register { grid-template-columns: 1fr; padding: 1.1rem; }
   .input-row { flex-direction: column; }
   .actions > * { flex: 1 1 calc(50% - .25rem); }
+}
+
+@media (max-width: 380px) {
+  .shell-inner { gap: .5rem; padding-left: .75rem; padding-right: .75rem; }
+  .wordmark { font-size: 1.02rem; }
+  .shell nav { gap: .55rem; font-size: .84rem; }
+  .shell .wallet-adapter-button { padding: 0 .5rem; font-size: .8rem; }
 }

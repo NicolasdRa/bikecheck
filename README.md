@@ -77,9 +77,9 @@ flowchart LR
   My -- read owned titles --> Solana
 ```
 
-- **Title = one Token-2022 mint per bike** at `createWithSeed(registry, frameHash[0..32], Token-2022)`. Anyone can compute the address from a frame number, so no database is needed, and the same frame cannot be registered twice. `frameHash = sha256("bikepass:v1:" + normalized)`; the raw frame number never goes onchain (`lib/frame.ts`).
+- **Title = one Token-2022 mint per bike** at `createWithSeed(registry, frameHash[0..32], Token-2022)`. Anyone can compute the address from a frame number, so no database is needed, and the same frame cannot be registered twice. `frameHash = sha256("bikecheck:v1:" + normalized)`; the raw frame number never goes onchain (`lib/frame.ts`).
 - **Mint:** decimals 0, supply 1, mint authority removed after minting, freeze authority = registry, MetadataPointer + TokenMetadata (make, model, color, frameHash, registeredAt, verifiedBy).
-- **State is read from the chain** (`lib/bike.ts`): holder = the last token account that received the title (from history), checked with `getAccount` (not `getTokenLargestAccounts`, which public RPCs rate-limit hard), stolen = token account frozen, no holder (e.g. burned) = grey "do not buy", history from `getSignaturesForAddress` (fetched in batches of 10, each confirmed transaction cached in memory after its first fetch) classified by memo (`bikepass:register|register-meta|transfer|stolen|recovered|edit:<field>`). A transaction not paid by the registry shows as "Unrecognized change" only if it changed a token balance of the title or wrote to the mint, so free spam (an empty token account for the mint) stays out of the history. `/api/bike` and the bike page share a 3 s in-memory cache (per server instance) that dedupes concurrent reads, serves the last good result if the RPC fails, and is dropped after every submitted transaction.
+- **State is read from the chain** (`lib/bike.ts`): holder = the last token account that received the title (from history), checked with `getAccount` (not `getTokenLargestAccounts`, which public RPCs rate-limit hard), stolen = token account frozen, no holder (e.g. burned) = grey "do not buy", history from `getSignaturesForAddress` (fetched in batches of 10, each confirmed transaction cached in memory after its first fetch) classified by memo (`bikecheck:register|register-meta|transfer|stolen|recovered|edit:<field>`). A transaction not paid by the registry shows as "Unrecognized change" only if it changed a token balance of the title or wrote to the mint, so free spam (an empty token account for the mint) stays out of the history. `/api/bike` and the bike page share a 3 s in-memory cache (per server instance) that dedupes concurrent reads, serves the last good result if the RPC fails, and is dropped after every submitted transaction.
 - **Server** (`lib/server.ts`, `server-only`): registry keypair, registration, transaction building, submit, in-memory rate limit per IP and minute (30 for registration and tx building together, 120 each for submit and bike reads).
 
 | File | Purpose |
@@ -98,7 +98,7 @@ flowchart LR
 
 - **Gasless signing order (deviates from PRD §7.6).** Phantom may modify a transaction during `signTransaction` and recommends that the wallet signs first, so the server does not partial-sign before the wallet. Instead: `POST /api/tx/{transfer|stolen}` validates, builds the transaction (fee payer = registry, fresh blockhash), returns it unsigned together with a ticket: an HMAC over the message hash, the mint and a 60-second expiry (about a blockhash lifetime), keyed from the registry secret. The wallet signs, the browser posts transaction + ticket to `/api/tx/submit`, and the server refuses it unless the ticket matches this exact message and the owner's signature is valid; only then does the registry co-sign and send. The ticket is stateless, so it works on serverless hosting. It is not single-use, and doesn't need to be: the registry's signature is deterministic, so a replay is the identical transaction and Solana drops it as already processed. The registry only ever signs messages it built itself. If confirmation times out after sending, the server checks the signature status and answers 202 "pending" when it is still unknown; `/my` then shows the Explorer link. The rate limit and the read cache live in memory per server instance, so on Vercel they are best-effort; that is acceptable for a devnet demo.
 - **Transfers close the sender's token account** in the same transaction and return its rent to the registry, so repeated transfers don't drain the registry (each one creates the recipient's account).
-- **Registration is always two transactions.** The first (create, metadata pointer, mint, metadata, ATA, mint 1, remove mint authority, memo) is ~840 bytes; adding the six metadata fields gets close to the 1232-byte limit depending on input lengths. The second carries `bikepass:register-meta` and is retried up to 3 times (it stops early if the fields already landed). Submitting the same frame again finishes a half-registered bike instead of refusing it, but only for the same owner and make/model.
+- **Registration is always two transactions.** The first (create, metadata pointer, mint, metadata, ATA, mint 1, remove mint authority, memo) is ~840 bytes; adding the six metadata fields gets close to the 1232-byte limit depending on input lengths. The second carries `bikecheck:register-meta` and is retried up to 3 times (it stops early if the fields already landed). Submitting the same frame again finishes a half-registered bike instead of refusing it, but only for the same owner and make/model.
 - **Genuineness check.** Anyone can create a mint that copies our name and symbol, so a title only counts (bike page, `/my`, all actions) if its address equals `createWithSeed(registry, frameHash)`. Only the registry can create an account at that address.
 - **Owner count from token balances**, not memos, so a title moved directly from a wallet still counts (it shows as "Unrecognized change"). Memos only label events in transactions paid by the registry; anyone can attach memo text.
 - **Seller proof** signatures are base64url in the link and verified with Node's built-in Ed25519 (`tweetnacl` is not installed with web3.js 1.99, and `bs58` is not needed).
@@ -120,20 +120,20 @@ One long-running Node process behind Caddy (HTTPS automatic). Example for Ubuntu
 
 ```bash
 # as root
-adduser --system --group --home /opt/bike-pass bikepass
-git clone <repo-url> /opt/bike-pass/app
-chown -R bikepass:bikepass /opt/bike-pass
+adduser --system --group --home /opt/bikecheck bikecheck
+git clone <repo-url> /opt/bikecheck/app
+chown -R bikecheck:bikecheck /opt/bikecheck
 # on the laptop: copy the key backup and the env file
-scp .env.local registry.json root@<ip>:/opt/bike-pass/app/
+scp .env.local registry.json root@<ip>:/opt/bikecheck/app/
 # back on the server
-chown bikepass:bikepass /opt/bike-pass/app/.env.local /opt/bike-pass/app/registry.json
-chmod 600 /opt/bike-pass/app/.env.local /opt/bike-pass/app/registry.json
+chown bikecheck:bikecheck /opt/bikecheck/app/.env.local /opt/bikecheck/app/registry.json
+chmod 600 /opt/bikecheck/app/.env.local /opt/bikecheck/app/registry.json
 # NEXT_PUBLIC_* values are inlined at build time, so .env.local must exist before building
-sudo -u bikepass sh -c 'cd /opt/bike-pass/app && npm ci && npm run build'
+sudo -u bikecheck sh -c 'cd /opt/bikecheck/app && npm ci && npm run build'
 which npm   # use this path in ExecStart below
 ```
 
-`/etc/systemd/system/bike-pass.service`:
+`/etc/systemd/system/bikecheck.service`:
 
 ```ini
 [Unit]
@@ -142,9 +142,9 @@ Wants=network-online.target
 After=network-online.target
 
 [Service]
-User=bikepass
-Group=bikepass
-WorkingDirectory=/opt/bike-pass/app
+User=bikecheck
+Group=bikecheck
+WorkingDirectory=/opt/bikecheck/app
 Environment=NODE_ENV=production
 # Must be the real npm path from `which npm` (nvm or NodeSource installs differ)
 ExecStart=/usr/bin/npm start -- -H 127.0.0.1 -p 3000
@@ -164,7 +164,7 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-systemctl daemon-reload && systemctl enable --now bike-pass
+systemctl daemon-reload && systemctl enable --now bikecheck
 systemctl reload caddy
 ```
 
@@ -173,18 +173,18 @@ The app listens on 127.0.0.1 only, so Caddy is the sole entry point. Caddy disca
 Updating: `next build` replaces `.next` under the running server, so stop the service first (a minute of downtime), or build and restart immediately:
 
 ```bash
-systemctl stop bike-pass
-sudo -u bikepass sh -c 'cd /opt/bike-pass/app && git pull && npm ci && npm run build'
-systemctl start bike-pass
+systemctl stop bikecheck
+sudo -u bikecheck sh -c 'cd /opt/bikecheck/app && git pull && npm ci && npm run build'
+systemctl start bikecheck
 ```
 
-Before the demo, run `sudo -u bikepass sh -c 'cd /opt/bike-pass/app && npm run e2e'` once against the exact RPC URL you will demo with.
+Before the demo, run `sudo -u bikecheck sh -c 'cd /opt/bikecheck/app && npm run e2e'` once against the exact RPC URL you will demo with.
 
 ## Known limitations
 
 - **First registration is the trust anchor.** That's why only the registry/shop can mint. Self-registration is deliberately out of scope.
 - **Frame numbers can be filed off**, and short frame numbers can be guessed from their hash.
-- **Freezing relies on the registry as freeze authority**, a trusted party. The registry also stays metadata update authority; edits must carry `bikepass:edit:<field>`, and silent edits still show as "Unrecognized change".
+- **Freezing relies on the registry as freeze authority**, a trusted party. The registry also stays metadata update authority; edits must carry `bikecheck:edit:<field>`, and silent edits still show as "Unrecognized change".
 - **It doesn't stop theft.** It reduces the resale value of stolen bikes.
 - **Gap before the theft report.** A thief can sell before the owner reports. The buyer rule ("seller must transfer the title") closes this gap; the stolen flag alone does not.
 - **Lost wallet = stuck title.** Real version: the shop re-issues the title after an ID check.

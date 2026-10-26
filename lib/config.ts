@@ -11,7 +11,7 @@ export const REGISTRY_KEY = (() => {
   }
 })();
 export const MEMO_PROGRAM_ID = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
-export const SYMBOL = 'BIKEPASS';
+export const SYMBOL = 'BIKECHECK';
 
 export const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig}?cluster=devnet`;
 export const explorerAddress = (a: string) => `https://explorer.solana.com/address/${a}?cluster=devnet`;

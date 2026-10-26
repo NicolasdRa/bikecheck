@@ -106,7 +106,7 @@ check('submit without owner signature refused', unsigned?.status === 400, unsign
 const tampered = await error(async () => {
   const built = await buildTransfer({ mint: mintStr, from: bobAddr, to: aliceAddr });
   const tx = parse(built.tx);
-  tx.instructions[3].data = Buffer.from('bikepass:tampered');
+  tx.instructions[3].data = Buffer.from('bikecheck:tampered');
   tx.partialSign(bob);
   return submit({ tx: toB64(tx), ticket: built.ticket });
 });

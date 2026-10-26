@@ -67,16 +67,16 @@ function changesTitle(tx: ParsedTransactionWithMeta, mint: string) {
   return balanceChanged || tx.transaction.message.accountKeys.some((k) => k.writable && k.pubkey.toBase58() === mint);
 }
 
-const EDIT = 'bikepass:edit:';
+const EDIT = 'bikecheck:edit:';
 
 function classify(memo: string | null, fromRegistry: boolean, newOwner: string | null) {
   // Memos are free text anyone can attach, so only trust ones in transactions the registry paid for.
   const m = (fromRegistry && memo) || '';
-  if (m.startsWith('bikepass:register:')) return { kind: 'register', label: `Registered to ${newOwner ? short(newOwner) : '?'}` };
-  if (m === 'bikepass:register-meta') return { kind: 'register-meta', label: 'Registration details written' };
-  if (m === 'bikepass:transfer') return { kind: 'transfer', label: `Transferred to ${newOwner ? short(newOwner) : '?'}` };
-  if (m === 'bikepass:stolen') return { kind: 'stolen', label: 'Reported stolen by owner' };
-  if (m === 'bikepass:recovered') return { kind: 'recovered', label: 'Reported recovered by owner' };
+  if (m.startsWith('bikecheck:register:')) return { kind: 'register', label: `Registered to ${newOwner ? short(newOwner) : '?'}` };
+  if (m === 'bikecheck:register-meta') return { kind: 'register-meta', label: 'Registration details written' };
+  if (m === 'bikecheck:transfer') return { kind: 'transfer', label: `Transferred to ${newOwner ? short(newOwner) : '?'}` };
+  if (m === 'bikecheck:stolen') return { kind: 'stolen', label: 'Reported stolen by owner' };
+  if (m === 'bikecheck:recovered') return { kind: 'recovered', label: 'Reported recovered by owner' };
   if (m.startsWith(EDIT)) return { kind: 'edit', label: `Details changed: ${m.slice(EDIT.length)} (by registry)` };
   return { kind: 'unrecognized', label: 'Unrecognized change' };
 }

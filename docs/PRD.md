@@ -65,7 +65,7 @@ The figures below go into the README and the pitch. Do not change them.
 
 ### SHOULD
 - Ownership history timeline with Solana Explorer links for every event.
-- **Seller proof:** on `/my`, the owner taps "Show proof". The wallet signs the message `bikepass:proof:<mint>:<unix time>` (`signMessage`, no transaction, no fee). The page shows a QR code to `/bike/<mint>?sig=…&t=…`. The bike page checks the signature against the current owner (`tweetnacl`, already installed with web3.js) and shows "Seller owns this title" if it is valid and less than 5 minutes old.
+- **Seller proof:** on `/my`, the owner taps "Show proof". The wallet signs the message `bikecheck:proof:<mint>:<unix time>` (`signMessage`, no transaction, no fee). The page shows a QR code to `/bike/<mint>?sig=…&t=…`. The bike page checks the signature against the current owner (`tweetnacl`, already installed with web3.js) and shows "Seller owns this title" if it is valid and less than 5 minutes old.
 - Mobile-friendly layout, since the demo runs on phones in the Phantom in-app browser.
 
 ### STRETCH
@@ -87,7 +87,7 @@ Photos and file uploads, self-registration by owners, user accounts or email, re
 
 ### 7.1 Frame number → hash
 - **Normalize:** uppercase, then remove every character that is not `A–Z` or `0–9`. For example `wbk 1234-ab` becomes `WBK1234AB`.
-- **Hash:** `frameHash = sha256("bikepass:v1:" + normalized)`, as hex. Never store the raw frame number onchain.
+- **Hash:** `frameHash = sha256("bikecheck:v1:" + normalized)`, as hex. Never store the raw frame number onchain.
 - **Same function everywhere:** put the normalize and hash code in one shared module so the browser and the server always produce the same result.
 
 ### 7.2 One mint per bike, at a deterministic address (key decision)
@@ -105,7 +105,7 @@ Photos and file uploads, self-registration by owners, user accounts or email, re
 - **Authorities:** mint authority = registry, **removed after minting** with `setAuthority` to `null`, so the token is a one-of-one title. **Freeze authority = registry**, used for theft reports.
 - **Extensions:** `MetadataPointer` (pointing to the mint itself) + `TokenMetadata`:
   - `name`: `BikeCheck <make> <model>`, truncated to 32 characters
-  - `symbol`: `BIKEPASS`
+  - `symbol`: `BIKECHECK`
   - `uri`: `""`
   - `additionalMetadata`: `frameHash`, `make`, `model`, `color`, `registeredAt` (ISO date), `verifiedBy` (shop name from env)
 - **Sizing:** allocate the account with `getMintLen([MetadataPointer])` and fund it with rent for `mintLen + TYPE_SIZE + LENGTH_SIZE + pack(metadata).length`. This is the standard Token-2022 metadata pattern.
@@ -119,9 +119,9 @@ Photos and file uploads, self-registration by owners, user accounts or email, re
 5. `createAssociatedTokenAccountIdempotent` for the owner (Token-2022)
 6. `mintTo` 1 to the owner's associated token account
 7. `setAuthority` MintTokens → `null`
-8. Memo: `bikepass:register:<frameHash>`
+8. Memo: `bikecheck:register:<frameHash>`
 
-If the transaction would exceed the size limit, split the metadata `updateField` calls into a second transaction. If that second transaction fails, the API retries it (setting a field again is safe), so a bike never stays half-registered. The second transaction carries the memo `bikepass:register-meta`, so the history does not show it as an edit.
+If the transaction would exceed the size limit, split the metadata `updateField` calls into a second transaction. If that second transaction fails, the API retries it (setting a field again is safe), so a bike never stays half-registered. The second transaction carries the memo `bikecheck:register-meta`, so the history does not show it as an edit.
 
 ### 7.5 Reading state (all from the chain)
 - **Exists?** `getAccountInfo(mint)` is not null.
@@ -129,7 +129,7 @@ If the transaction would exceed the size limit, split the metadata `updateField`
 - **Current owner:** the last token account that received the title (from the history's `postTokenBalances`), then `getAccount(..., TOKEN_2022_PROGRAM_ID)` for `.owner`, amount and frozen. Do not use `getTokenLargestAccounts`: public devnet rate-limits it hard.
 - **Stolen?** That token account's `.isFrozen === true`.
 - **History:** `getSignaturesForAddress(mint)`, then fetch each parsed transaction and classify it by its memo: `register`, `register-meta`, `transfer`, `stolen`, `recovered`, `sale`, `edit`. Show the oldest event first, with the date and an Explorer link. Count owners from the register and transfer events.
-- **Metadata edits are always visible.** The registry stays metadata update authority, so it can change make, model or color after registration. Any later `updateField` must carry the memo `bikepass:edit:<field>` and shows as "Details changed: <field> (by registry)". Any transaction that touches the mint without a known memo shows as **"Unrecognized change"** with its Explorer link, never hidden. This way a silent edit without a memo still shows up. No edit UI in the MVP; this rule only makes edits visible.
+- **Metadata edits are always visible.** The registry stays metadata update authority, so it can change make, model or color after registration. Any later `updateField` must carry the memo `bikecheck:edit:<field>` and shows as "Details changed: <field> (by registry)". Any transaction that touches the mint without a known memo shows as **"Unrecognized change"** with its Explorer link, never hidden. This way a silent edit without a memo still shows up. No edit UI in the MVP; this rule only makes edits visible.
 
 ### 7.6 Gasless transaction pattern (used for transfer, stolen, recovered)
 1. The browser calls an API route with the action parameters.
@@ -174,17 +174,17 @@ If the transaction would exceed the size limit, split the metadata `updateField`
 - **Accepted when:** each status renders correctly, works without a wallet, and works on a phone.
 
 ### 8.4 My bikes: `/my`
-- Connect a wallet, then list every Token-2022 account the wallet owns (`getParsedTokenAccountsByOwner` with the Token-2022 program) whose mint has `symbol = BIKEPASS` and metadata update authority = registry.
+- Connect a wallet, then list every Token-2022 account the wallet owns (`getParsedTokenAccountsByOwner` with the Token-2022 program) whose mint has `symbol = BIKECHECK` and metadata update authority = registry.
 - **Each bike card offers:** View, Transfer, Report stolen / Report recovered.
 - **Accepted when:** a newly registered bike appears and frozen bikes show as stolen.
 
 ### 8.5 Transfer, stolen and recovered actions
 - **`POST /api/tx/transfer { mint, from, to }`:**
   - Server checks: `from` is the current owner, `to` is a valid address different from `from`, and the bike is not frozen.
-  - Builds: `createAssociatedTokenAccountIdempotent` for `to` (paid by the registry), `transferChecked` 1 (authority `from`), and memo `bikepass:transfer`.
+  - Builds: `createAssociatedTokenAccountIdempotent` for `to` (paid by the registry), `transferChecked` 1 (authority `from`), and memo `bikecheck:transfer`.
 - **`POST /api/tx/stolen { mint, owner, stolen: boolean }`:**
   - Server checks: `owner` is the current owner.
-  - Builds: memo `bikepass:stolen` or `bikepass:recovered`, **signed by the owner** (memo instruction with the owner as signer key), plus `freezeAccount` or `thawAccount` on the owner's token account (authority: registry).
+  - Builds: memo `bikecheck:stolen` or `bikecheck:recovered`, **signed by the owner** (memo instruction with the owner as signer key), plus `freezeAccount` or `thawAccount` on the owner's token account (authority: registry).
   - The owner's signature on the memo is the proof that the owner asked for the action.
 - **Accepted when:**
   - a transfer moves the title, and the bike page shows the new owner and owner count +1;
@@ -201,7 +201,7 @@ If the transaction would exceed the size limit, split the metadata `updateField`
      - `createAssociatedTokenAccountIdempotent` for the buyer's bike account and the seller's dUSD account;
      - `transferChecked` bike seller → buyer;
      - `transferChecked` dUSD buyer → seller;
-     - memo `bikepass:sale:<price>`.
+     - memo `bikecheck:sale:<price>`.
   4. The registry pays the fee and partially signs. The buyer signs, and the server stores the transaction.
   5. The seller's page polls, shows "Buyer accepted, sign now" with a countdown (the blockhash expires in about 60 s), and the seller signs and sends.
   6. If the blockhash expires, the offer resets and both sign again.

@@ -23,7 +23,7 @@ type Store = {
   inflight: Map<string, Promise<Bike>>;
 };
 // On globalThis so `next dev` hot reloads don't wipe it. Per instance only: on Vercel this is a best-effort cache.
-const store = ((globalThis as { __bikepass?: Store }).__bikepass ??= {
+const store = ((globalThis as { __bikecheck?: Store }).__bikecheck ??= {
   hits: new Map(), cache: new Map(), inflight: new Map(),
 });
 
@@ -237,7 +237,7 @@ async function createTitle(meta: TokenMetadata, owner: PublicKey, hash: string, 
     createAssociatedTokenAccountIdempotentInstruction(r, ata, owner, mint, TOKEN_2022_PROGRAM_ID),
     createMintToInstruction(mint, ata, r, 1, [], TOKEN_2022_PROGRAM_ID),
     createSetAuthorityInstruction(mint, r, AuthorityType.MintTokens, null, [], TOKEN_2022_PROGRAM_ID),
-    memo(`bikepass:register:${hash}`),
+    memo(`bikecheck:register:${hash}`),
   );
   await sendAndConfirmTransaction(connection(), tx, [registry()], { commitment: 'confirmed' });
 }
@@ -254,7 +254,7 @@ async function writeFields(meta: TokenMetadata) {
       for (const [field, value] of meta.additionalMetadata) {
         tx.add(createUpdateFieldInstruction({ programId: TOKEN_2022_PROGRAM_ID, metadata: meta.mint, updateAuthority: r, field, value }));
       }
-      tx.add(memo('bikepass:register-meta'));
+      tx.add(memo('bikecheck:register-meta'));
       await sendAndConfirmTransaction(c, tx, [registry()], { commitment: 'confirmed' });
       return;
     } catch (e) {
@@ -293,7 +293,7 @@ async function prepare(ixs: TransactionInstruction[], mint: PublicKey) {
 // A stateless stamp instead of a server-side list, so any serverless instance can check it.
 // No single-use needed: the registry's signature is deterministic, so a replay is the same transaction and Solana drops it.
 const stamp = (tx: Transaction, payload: string) =>
-  createHmac('sha256', digest(Buffer.concat([Buffer.from('bikepass:ticket:'), registry().secretKey])))
+  createHmac('sha256', digest(Buffer.concat([Buffer.from('bikecheck:ticket:'), registry().secretKey])))
     .update(digest(tx.serializeMessage())).update(payload).digest('base64url');
 
 function readTicket(tx: Transaction, ticket: unknown): Ticket | null {
@@ -320,7 +320,7 @@ export async function buildTransfer(body: Record<string, unknown>) {
     createTransferCheckedInstruction(title.tokenAccount, title.mint, ata, from, 1, 0, [], TOKEN_2022_PROGRAM_ID),
     // Return the emptied account's rent to the registry, or each transfer leaks the rent of the account it created.
     createCloseAccountInstruction(title.tokenAccount, r, from, [], TOKEN_2022_PROGRAM_ID),
-    memo('bikepass:transfer'),
+    memo('bikecheck:transfer'),
   ], title.mint);
 }
 
@@ -333,7 +333,7 @@ export async function buildStolen(body: Record<string, unknown>) {
   const r = registry().publicKey;
   const ix = stolen ? createFreezeAccountInstruction : createThawAccountInstruction;
   return prepare([
-    memo(stolen ? 'bikepass:stolen' : 'bikepass:recovered', owner),
+    memo(stolen ? 'bikecheck:stolen' : 'bikecheck:recovered', owner),
     ix(title.tokenAccount, title.mint, r, [], TOKEN_2022_PROGRAM_ID),
   ], title.mint);
 }
@@ -392,7 +392,7 @@ export function proofValid(mint: string, owner: string, sig: string, t: string) 
   if (!(age >= -60 && age < 300)) return false;
   try {
     const key = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: new PublicKey(owner).toBuffer().toString('base64url') }, format: 'jwk' });
-    return verify(null, Buffer.from(`bikepass:proof:${mint}:${t}`), key, Buffer.from(sig, 'base64url'));
+    return verify(null, Buffer.from(`bikecheck:proof:${mint}:${t}`), key, Buffer.from(sig, 'base64url'));
   } catch {
     return false;
   }
