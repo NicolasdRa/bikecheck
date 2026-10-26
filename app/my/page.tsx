@@ -65,6 +65,17 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
         <h2>{bike.name}</h2>
         <Stamp kind={bike.stolen ? 'stolen' : 'registered'} small />
       </div>
+      {confirmStolen && !bike.stolen ? (
+        <div className="confirm" role="group" aria-label="Confirm stolen report">
+          <p>Report this bike stolen? Its title will be frozen until you report it recovered.</p>
+          <div className="actions">
+            <button className="danger" disabled={busy} onClick={() => gasless('stolen', { mint: bike.mint, owner, stolen: true }, 'Reported stolen.')}>
+              {busy ? 'Waiting for wallet…' : 'Yes, freeze title'}
+            </button>
+            <button className="secondary" disabled={busy} onClick={() => setConfirmStolen(false)}>Cancel</button>
+          </div>
+        </div>
+      ) : (
       <div className="actions">
         <Link href={`/bike/${bike.mint}`} className="button secondary">View</Link>
         {!bike.stolen && (
@@ -76,20 +87,12 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
           </button>
         ) : (
           // In-page confirm: browsers can silently suppress window.confirm, which made the button look dead.
-          <button className="danger" disabled={busy} aria-expanded={confirmStolen} onClick={() => setConfirmStolen(!confirmStolen)}>
+          <button className="danger" disabled={busy} onClick={() => { setTransferOpen(false); setConfirmStolen(true); }}>
             Report stolen
           </button>
         )}
         {!bike.stolen && <button className="secondary" disabled={busy} onClick={showProof}>Show proof</button>}
       </div>
-      {confirmStolen && !bike.stolen && (
-        <div className="confirm" role="group" aria-label="Confirm stolen report">
-          <p>Report this bike stolen? Its title will be frozen until you report it recovered.</p>
-          <div className="actions">
-            <button className="danger" disabled={busy} onClick={() => gasless('stolen', { mint: bike.mint, owner, stolen: true }, 'Reported stolen.')}>Yes, report stolen</button>
-            <button className="secondary" disabled={busy} onClick={() => setConfirmStolen(false)}>Cancel</button>
-          </div>
-        </div>
       )}
       {transferOpen && (
         <form className="form transfer" onSubmit={(e) => { e.preventDefault(); gasless('transfer', { mint: bike.mint, from: owner, to: to.trim() }, 'Title transferred.'); }}>
@@ -97,7 +100,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
           <button type="submit" className="primary" disabled={busy}>{busy ? 'Waiting for wallet…' : 'Transfer title'}</button>
         </form>
       )}
-      {busy && !transferOpen && <p className="hint" aria-live="polite">Waiting for wallet…</p>}
+      {busy && !transferOpen && !confirmStolen && <p className="hint" aria-live="polite">Waiting for wallet…</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {proof && <QR path={proof} caption="Buyer scans this within 5 minutes" />}
     </li>
