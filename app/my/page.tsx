@@ -135,7 +135,7 @@ export default function MyBikes() {
       )}
       {error && <p className="error" role="alert">{error}</p>}
       {bikes === null && !error && <p className="hint" aria-live="polite">Loading…</p>}
-      {bikes?.length === 0 && <div className="empty"><p>No Bike Pass titles in this wallet yet.</p></div>}
+      {bikes?.length === 0 && <div className="empty"><p>No Radbriefs in this wallet yet.</p></div>}
       <ul className="bikes">{bikes?.map((b) => <BikeCard key={b.mint} bike={b} onDone={(text, sig) => { setNotice({ text, sig }); setReloads((n) => n + 1); }} />)}</ul>
     </>
   );

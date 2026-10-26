@@ -5,7 +5,7 @@ primary_target: "app/bike/[mint]/page.tsx"
 related_targets: ["app/page.tsx","app/my/page.tsx","app/shop/page.tsx","app/layout.tsx","app/globals.css"]
 ---
 
-Scope: whole Bike Pass web app (check, title page, my bikes, shop), desktop and phone. Mode: Operate.
+Scope: whole Radbrief web app (check, title page, my bikes, shop), desktop and phone. Mode: Operate.
 Audience and job: buyer outdoors on a phone, next to the seller, checking one frame number; secondary shop (desktop) and owner (Phantom in-app browser). Jury sees it live on a projector and by scanning QR codes.
 Constraints: English, light theme (daylight, projector), status never by colour alone, standard web controls, DEVNET DEMO marker visible.
 
@@ -17,7 +17,7 @@ OWN-WORLD: Security-paper mint-grey ground, deep petrol-ink header band and text
 
 STORY: The buyer types the frame number, sees a title document, reads the stamp in one glance, and follows one plain instruction (only buy if the title moves to you / walk away). History proves it, each line linked to the public record.
 
-FIRST VIEWPORT: Title page on phone: ink header (wordmark, DEVNET tag, wallet), then the document, top band with "Bike Pass title" and the title number, the large rotated stamp with the instruction line directly under it, then make and model. Home: heading, the frame-number field set large in tabular caps with Check, and a three-stamp key explaining the outcomes.
+FIRST VIEWPORT: Title page on phone: ink header (wordmark, DEVNET tag, wallet), then the document, top band with "Radbrief" and the title number, the large rotated stamp with the instruction line directly under it, then make and model. Home: heading, the frame-number field set large in tabular caps with Check, and a three-stamp key explaining the outcomes.
 
 FORM: Pinned by the user (official title paper); seed:c359785bec28d04a (direction pinned by the user; the roll ran afterwards and does not override the pin). Signature move: the status stamp, pressed onto the title with one ink-settle motion.
 

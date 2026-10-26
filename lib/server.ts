@@ -176,7 +176,7 @@ export async function register(input: Record<string, unknown>) {
   if (!PublicKey.isOnCurve(owner.toBytes())) fail(400, 'The owner must be a normal wallet address.');
 
   const meta: TokenMetadata = {
-    mint, updateAuthority: r, name: `Bike Pass ${make} ${model}`.slice(0, 32), symbol: SYMBOL, uri: '',
+    mint, updateAuthority: r, name: `Radbrief ${make} ${model}`.slice(0, 32), symbol: SYMBOL, uri: '',
     additionalMetadata: [
       ['frameHash', hash], ['make', make], ['model', model], ['color', color],
       ['registeredAt', new Date().toISOString().slice(0, 10)], ['verifiedBy', SHOP_NAME],

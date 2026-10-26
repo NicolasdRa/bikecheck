@@ -1,4 +1,4 @@
-# Bike Pass
+# Radbrief
 
 A digital ownership title for every bicycle, on Solana devnet. **Check a used bike before you pay for it. No title in the seller's wallet, no deal.**
 
@@ -137,7 +137,7 @@ which npm   # use this path in ExecStart below
 
 ```ini
 [Unit]
-Description=Bike Pass
+Description=Radbrief
 Wants=network-online.target
 After=network-online.target
 

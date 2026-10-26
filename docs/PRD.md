@@ -1,4 +1,4 @@
-# Bike Pass: Product Requirements Document
+# Radbrief: Product Requirements Document
 
 **Status:** Ready for implementation · **Deadline:** demo-ready by tomorrow (HTW MVP Challenge, Superteam Germany Workshop 2)
 **Builder:** solo, TypeScript only (no Rust / Anchor) · **Network:** Solana **devnet** only
@@ -9,7 +9,7 @@
 
 ## 1. Summary
 
-Bike Pass gives every bicycle a digital ownership title on Solana, like the registration papers of a car. The title is linked to the bike's frame number.
+Radbrief (German for "bike title paper", like the *Fahrzeugbrief* of a car; formerly "Bike Pass", renamed because bikepass.eu exists) gives every bicycle a digital ownership title on Solana, like the registration papers of a car. The title is linked to the bike's frame number.
 
 - **Shops** register a bike when they sell it, and the title goes to the owner's wallet.
 - **Anyone** can type in a frame number and see whether the bike is registered, how many owners it has had, and whether it has been reported stolen. No account is needed.
@@ -46,7 +46,7 @@ The figures below go into the README and the pitch. Do not change them.
 
 | Role | Who | Can do |
 |---|---|---|
-| **Registry / Shop** | Operator of Bike Pass, standing in for a partner bike shop. Holds the registry keypair. | Register bikes (mint titles), act as freeze authority, pay all fees |
+| **Registry / Shop** | Operator of Radbrief, standing in for a partner bike shop. Holds the registry keypair. | Register bikes (mint titles), act as freeze authority, pay all fees |
 | **Owner** | Person whose wallet holds a title | View their bikes, transfer a title, report stolen, report recovered |
 | **Buyer / Public** | Anyone, no wallet needed | Check a bike by frame number or QR code, see status and history |
 
@@ -104,7 +104,7 @@ Photos and file uploads, self-registration by owners, user accounts or email, re
 - **Basics:** `decimals = 0`, supply 1.
 - **Authorities:** mint authority = registry, **removed after minting** with `setAuthority` to `null`, so the token is a one-of-one title. **Freeze authority = registry**, used for theft reports.
 - **Extensions:** `MetadataPointer` (pointing to the mint itself) + `TokenMetadata`:
-  - `name`: `Bike Pass <make> <model>`, truncated to 32 characters
+  - `name`: `Radbrief <make> <model>`, truncated to 32 characters
   - `symbol`: `BIKEPASS`
   - `uri`: `""`
   - `additionalMetadata`: `frameHash`, `make`, `model`, `color`, `registeredAt` (ISO date), `verifiedBy` (shop name from env)

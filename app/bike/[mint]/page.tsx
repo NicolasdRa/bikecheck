@@ -18,7 +18,7 @@ function DocHead({ mint }: { mint?: string }) {
   const Name = mint ? 'span' : 'h1';
   return (
     <header className="doc-head">
-      <Name className="doc-name">Bike Pass title</Name>
+      <Name className="doc-name">Radbrief</Name>
       {mint && <span className="doc-no">No. {short(mint)}</span>}
     </header>
   );
@@ -52,7 +52,7 @@ export default async function BikePage({
           <Stamp kind="none" />
           <p className="instruction">Ask the seller for proof of ownership.</p>
         </div>
-        <p className="doc-note">No Bike Pass title exists for this frame number.</p>
+        <p className="doc-note">No Radbrief exists for this frame number.</p>
       </article>
     );
   }

@@ -2,7 +2,7 @@ import { PublicKey } from '@solana/web3.js';
 
 // Inlined into the browser bundle, so it must be keyless or domain-restricted. The server uses RPC_URL.
 export const PUBLIC_RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || 'https://api.devnet.solana.com';
-export const SHOP_NAME = process.env.NEXT_PUBLIC_SHOP_NAME || 'Bike Pass Demo Shop';
+export const SHOP_NAME = process.env.NEXT_PUBLIC_SHOP_NAME || 'Radbrief Demo Shop';
 export const REGISTRY_KEY = (() => {
   try {
     return new PublicKey(process.env.NEXT_PUBLIC_REGISTRY ?? '');
