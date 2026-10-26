@@ -16,6 +16,7 @@ const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replac
 function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, sig: string) => void }) {
   const { publicKey, signTransaction, signMessage } = useWallet();
   const [transferOpen, setTransferOpen] = useState(false);
+  const [confirmStolen, setConfirmStolen] = useState(false);
   const [to, setTo] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -37,6 +38,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
         ticket,
       });
       setTransferOpen(false);
+      setConfirmStolen(false);
       onDone(pending ? 'Sent. It may take a moment, check Explorer.' : done, signature);
     } catch (e) {
       setError((e as Error).message || 'Something went wrong.');
@@ -73,12 +75,22 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
             Report recovered
           </button>
         ) : (
-          <button className="danger" disabled={busy} onClick={() => confirm('Report this bike stolen? Its title will be frozen.') && gasless('stolen', { mint: bike.mint, owner, stolen: true }, 'Reported stolen.')}>
+          // In-page confirm: browsers can silently suppress window.confirm, which made the button look dead.
+          <button className="danger" disabled={busy} aria-expanded={confirmStolen} onClick={() => setConfirmStolen(!confirmStolen)}>
             Report stolen
           </button>
         )}
         {!bike.stolen && <button className="secondary" disabled={busy} onClick={showProof}>Show proof</button>}
       </div>
+      {confirmStolen && !bike.stolen && (
+        <div className="confirm" role="group" aria-label="Confirm stolen report">
+          <p>Report this bike stolen? Its title will be frozen until you report it recovered.</p>
+          <div className="actions">
+            <button className="danger" disabled={busy} onClick={() => gasless('stolen', { mint: bike.mint, owner, stolen: true }, 'Reported stolen.')}>Yes, report stolen</button>
+            <button className="secondary" disabled={busy} onClick={() => setConfirmStolen(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
       {transferOpen && (
         <form className="form transfer" onSubmit={(e) => { e.preventDefault(); gasless('transfer', { mint: bike.mint, from: owner, to: to.trim() }, 'Title transferred.'); }}>
           <label>Buyer’s wallet address<input value={to} onChange={(e) => setTo(e.target.value)} autoComplete="off" required /></label>
