@@ -1,26 +1,31 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
+import { Barlow, Barlow_Semi_Condensed, JetBrains_Mono } from 'next/font/google';
 import '@solana/wallet-adapter-react-ui/styles.css';
 import './globals.css';
 import Providers, { WalletButton } from '@/components/Providers';
+import Nav from '@/components/Nav';
+
+const sans = Barlow({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--f-sans' });
+const cond = Barlow_Semi_Condensed({ subsets: ['latin'], weight: ['600', '700'], variable: '--f-cond' });
+// No metric-adjusted Arial fallback: addresses must stay monospace while the font loads.
+const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['500'], variable: '--f-mono', adjustFontFallback: false, fallback: ['ui-monospace', 'monospace'] });
 
 export const metadata: Metadata = { title: 'Bike Pass', description: 'Check a used bike before you pay for it.' };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#10283b' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${cond.variable} ${mono.variable}`}>
       <body>
         <Providers>
-          <header>
-            <Link href="/" className="logo">Bike Pass</Link>
-            <span className="badge">DEVNET DEMO</span>
-            <nav>
-              <Link href="/">Check</Link>
-              <Link href="/my">My bikes</Link>
-              <Link href="/shop">Shop</Link>
-            </nav>
-            <WalletButton />
+          <header className="shell">
+            <div className="shell-inner">
+              <Link href="/" className="wordmark">Bike Pass</Link>
+              <span className="specimen">Devnet demo</span>
+              <Nav />
+              <WalletButton />
+            </div>
           </header>
           <main>{children}</main>
         </Providers>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useWallet } from '@solana/wallet-adapter-react';
 import QR from '@/components/QR';
+import Icon from '@/components/Icon';
 import { postJson } from '@/lib/api';
 
 const empty = { frame: '', make: '', model: '', color: '', owner: '' };
@@ -38,9 +39,9 @@ export default function Shop() {
 
   return (
     <>
-      <h1>Register a bike</h1>
-      <form onSubmit={submit} className="form">
-        <label>
+      <h1 className="page-title">Register a bike</h1>
+      <form onSubmit={submit} className="form register">
+        <label className="span-2">
           Admin key
           <input
             type="password"
@@ -50,23 +51,25 @@ export default function Shop() {
             required
           />
         </label>
-        <label>Frame number<input value={form.frame} onChange={set('frame')} autoCapitalize="characters" required /></label>
+        <label className="span-2">Frame number<input className="mono-input" value={form.frame} onChange={set('frame')} autoCapitalize="characters" spellCheck={false} required /></label>
         <label>Make<input value={form.make} onChange={set('make')} maxLength={32} required /></label>
         <label>Model<input value={form.model} onChange={set('model')} maxLength={32} required /></label>
-        <label>Color<input value={form.color} onChange={set('color')} maxLength={32} required /></label>
-        <label>
+        <label className="span-2">Color<input value={form.color} onChange={set('color')} maxLength={32} required /></label>
+        <label className="span-2">
           Owner wallet address
-          <input value={form.owner} onChange={set('owner')} autoComplete="off" required />
+          <span className="input-row">
+            <input className="mono-input" value={form.owner} onChange={set('owner')} autoComplete="off" spellCheck={false} required />
+            <button type="button" className="secondary" disabled={!publicKey} onClick={() => publicKey && setForm({ ...form, owner: publicKey.toBase58() })}>
+              Use my connected wallet
+            </button>
+          </span>
         </label>
-        <button type="button" className="secondary" disabled={!publicKey} onClick={() => publicKey && setForm({ ...form, owner: publicKey.toBase58() })}>
-          Use my connected wallet
-        </button>
-        <button type="submit" disabled={busy}>{busy ? 'Registering…' : 'Register bike'}</button>
+        <button type="submit" className="primary span-2" disabled={busy}>{busy ? 'Registering…' : 'Register bike'}</button>
       </form>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {mint && (
-        <section className="card">
-          <p className="ok">Registered. The title is in the owner’s wallet.</p>
+        <section className="shop-result" aria-live="polite">
+          <p className="notice notice-ok"><Icon name="check" /> Registered. The title is in the owner’s wallet.</p>
           <p><Link href={`/bike/${mint}`}>Open the bike page</Link></p>
           <QR path={`/bike/${mint}`} caption="Print as a frame sticker" />
         </section>

@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { Transaction } from '@solana/web3.js';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import QR from '@/components/QR';
+import Stamp from '@/components/Stamp';
+import Icon, { ExternalLink } from '@/components/Icon';
+import { WalletButton } from '@/components/Providers';
 import { REGISTRY_KEY, explorerTx } from '@/lib/config';
 import { listBikes, type OwnedBike } from '@/lib/bike';
 import { postJson } from '@/lib/api';
@@ -54,13 +57,18 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
 
   const owner = publicKey?.toBase58();
   return (
-    <li className="card">
-      <h2>{bike.name} {bike.stolen && <span className="tag red">STOLEN</span>}</h2>
+    <li className="title-row">
+      <div className="title-row-head">
+        <h2>{bike.name}</h2>
+        <Stamp kind={bike.stolen ? 'stolen' : 'registered'} small />
+      </div>
       <div className="actions">
         <Link href={`/bike/${bike.mint}`} className="button secondary">View</Link>
-        {!bike.stolen && <button className="secondary" disabled={busy} onClick={() => setTransferOpen(!transferOpen)}>Transfer</button>}
+        {!bike.stolen && (
+          <button className="secondary" disabled={busy} aria-expanded={transferOpen} onClick={() => setTransferOpen(!transferOpen)}>Transfer</button>
+        )}
         {bike.stolen ? (
-          <button disabled={busy} onClick={() => gasless('stolen', { mint: bike.mint, owner, stolen: false }, 'Reported recovered.')}>
+          <button className="primary" disabled={busy} onClick={() => gasless('stolen', { mint: bike.mint, owner, stolen: false }, 'Reported recovered.')}>
             Report recovered
           </button>
         ) : (
@@ -71,13 +79,13 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
         {!bike.stolen && <button className="secondary" disabled={busy} onClick={showProof}>Show proof</button>}
       </div>
       {transferOpen && (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); gasless('transfer', { mint: bike.mint, from: owner, to: to.trim() }, 'Title transferred.'); }}>
+        <form className="form transfer" onSubmit={(e) => { e.preventDefault(); gasless('transfer', { mint: bike.mint, from: owner, to: to.trim() }, 'Title transferred.'); }}>
           <label>Buyer’s wallet address<input value={to} onChange={(e) => setTo(e.target.value)} autoComplete="off" required /></label>
-          <button type="submit" disabled={busy}>{busy ? 'Waiting for wallet…' : 'Transfer title'}</button>
+          <button type="submit" className="primary" disabled={busy}>{busy ? 'Waiting for wallet…' : 'Transfer title'}</button>
         </form>
       )}
-      {busy && !transferOpen && <p className="muted">Waiting for wallet…</p>}
-      {error && <p className="error">{error}</p>}
+      {busy && !transferOpen && <p className="hint" aria-live="polite">Waiting for wallet…</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {proof && <QR path={proof} caption="Buyer scans this within 5 minutes" />}
     </li>
   );
@@ -105,14 +113,28 @@ export default function MyBikes() {
     return () => { ignore = true; };
   }, [connection, publicKey, reloads]);
 
-  if (!publicKey) return <p className="muted">Connect your wallet (top right) to see your bikes.</p>;
+  if (!publicKey) {
+    return (
+      <>
+        <h1 className="page-title">My bikes</h1>
+        <div className="empty">
+          <p>Connect your wallet to see your bikes.</p>
+          <WalletButton />
+        </div>
+      </>
+    );
+  }
   return (
     <>
-      <h1>My bikes</h1>
-      {notice && <p className="ok">{notice.text} <a href={explorerTx(notice.sig)} target="_blank" rel="noreferrer">Explorer</a></p>}
-      {error && <p className="error">{error}</p>}
-      {bikes === null && !error && <p className="muted">Loading…</p>}
-      {bikes?.length === 0 && <p className="muted">No Bike Pass titles in this wallet yet.</p>}
+      <h1 className="page-title">My bikes</h1>
+      {notice && (
+        <p className="notice notice-ok" role="status">
+          <Icon name="check" /> {notice.text} <ExternalLink href={explorerTx(notice.sig)}>Explorer</ExternalLink>
+        </p>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+      {bikes === null && !error && <p className="hint" aria-live="polite">Loading…</p>}
+      {bikes?.length === 0 && <div className="empty"><p>No Bike Pass titles in this wallet yet.</p></div>}
       <ul className="bikes">{bikes?.map((b) => <BikeCard key={b.mint} bike={b} onDone={(text, sig) => { setNotice({ text, sig }); setReloads((n) => n + 1); }} />)}</ul>
     </>
   );

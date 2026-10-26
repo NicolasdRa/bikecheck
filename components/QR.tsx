@@ -2,14 +2,15 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 
-// Built from window.location so the code points at whatever host is serving the page (VPS, LAN, localhost).
+// Built from window.location so the code points at whatever host is serving the page (Vercel, LAN, localhost).
 export default function QR({ path, caption }: { path: string; caption?: string }) {
   const [url, setUrl] = useState('');
   useEffect(() => setUrl(window.location.origin + path), [path]);
   if (!url) return null;
   return (
-    <figure className="qr">
-      <QRCodeSVG value={url} size={180} marginSize={2} />
+    <figure className="sticker">
+      <span className="sticker-mark">Bike Pass</span>
+      <QRCodeSVG value={url} size={176} marginSize={1} fgColor="#10283b" bgColor="#ffffff" />
       <figcaption>{caption ?? 'Scan to check this bike'}</figcaption>
     </figure>
   );

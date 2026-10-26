@@ -1,13 +1,15 @@
 'use client';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { REGISTRY_KEY } from '@/lib/config';
 import { lookup } from '@/lib/frame';
+import Stamp from '@/components/Stamp';
 
 export default function Home() {
   const router = useRouter();
   const [frame, setFrame] = useState('');
   const [error, setError] = useState('');
+  const [busy, startTransition] = useTransition();
 
   async function check(e: React.FormEvent) {
     e.preventDefault();
@@ -16,29 +18,56 @@ export default function Home() {
     try {
       const { normalized, mint } = await lookup(frame, REGISTRY_KEY);
       if (normalized.length < 4) return setError('Enter at least 4 letters or digits.');
-      router.push(`/bike/${mint.toBase58()}`);
+      startTransition(() => router.push(`/bike/${mint.toBase58()}`));
     } catch {
       setError('Could not check this frame number. Please try again.');
     }
   }
 
   return (
-    <section className="hero">
+    <div className="home">
       <h1>Check a used bike before you pay for it.</h1>
-      <p>No title in the seller’s wallet, no deal.</p>
-      <form onSubmit={check} className="search">
-        <input
-          value={frame}
-          onChange={(e) => { setFrame(e.target.value); setError(''); }}
-          placeholder="Enter the frame number"
-          aria-label="Frame number"
-          autoCapitalize="characters"
-          autoComplete="off"
-        />
-        <button type="submit">Check</button>
+      <p className="lede">No title in the seller’s wallet, no deal.</p>
+
+      <form onSubmit={check} className="frame-check">
+        <label htmlFor="frame">Frame number</label>
+        <div className="frame-row">
+          <input
+            id="frame"
+            value={frame}
+            onChange={(e) => { setFrame(e.target.value); setError(''); }}
+            placeholder="e.g. WBK 1234 AB"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby="frame-hint"
+            aria-invalid={!!error}
+          />
+          <button type="submit" className="primary" disabled={busy}>{busy ? 'Checking…' : 'Check'}</button>
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        <p id="frame-hint" className="hint">
+          The frame number is usually stamped under the bottom bracket. It never leaves your browser: only its hash is looked up.
+        </p>
       </form>
-      {error && <p className="error">{error}</p>}
-      <p className="muted">The frame number is usually stamped under the bottom bracket. It never leaves your browser: only its hash is looked up.</p>
-    </section>
+
+      <section className="legend" aria-labelledby="legend-title">
+        <h2 id="legend-title">What the result means</h2>
+        <ul>
+          <li>
+            <Stamp kind="registered" small />
+            <p>A shop registered this bike. <strong>Only buy if the seller transfers the title to your wallet.</strong></p>
+          </li>
+          <li>
+            <Stamp kind="stolen" small />
+            <p>The owner reported it stolen and the title is frozen. <strong>Walk away.</strong></p>
+          </li>
+          <li>
+            <Stamp kind="none" small />
+            <p>No title exists for this frame number. <strong>Ask the seller for proof of ownership.</strong></p>
+          </li>
+        </ul>
+      </section>
+    </div>
   );
 }
