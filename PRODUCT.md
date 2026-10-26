@@ -30,7 +30,7 @@ The title is held by the owner's wallet, not by a platform account: the registry
 - UI language: English.
 
 ## Brand Commitments
-Name "Radbrief" is fixed. No logo, colors or fonts exist yet.
+Name "BikeCheck" is fixed. No logo, colors or fonts exist yet.
 
 ## Evidence on Hand
 - Berlin figures (README, PRD §2): 20,459 bicycle thefts in 2025, 4.9% solved; 6,950 bikes in voluntary police registration (Berlin Senate answer S19-25617). Not yet independently verified by the team.

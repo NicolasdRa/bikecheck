@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-10-26T16:37:39+00:00",
-  "title": "Design System: Radbrief",
+  "title": "Design System: BikeCheck",
   "extensions": {
     "colorMeta": {
       "ground": {
@@ -411,7 +411,7 @@
       },
       "wordmark": {
         "displayName": "Wordmark",
-        "purpose": "Radbrief wordmark on the ink band and QR sticker mark."
+        "purpose": "BikeCheck wordmark on the ink band and QR sticker mark."
       },
       "mono": {
         "displayName": "Evidence Mono",
@@ -491,7 +491,7 @@
       "kind": "nav",
       "refersTo": "nav-link",
       "description": "Petrol-ink band: wordmark, DEVNET DEMO specimen tag, navigation.",
-      "html": "<header class=\"ds-shell\"><a class=\"ds-wordmark\" href=\"#\">Radbrief</a><span class=\"ds-specimen\">Devnet demo</span><nav><a href=\"#\" aria-current=\"page\">Check</a><a href=\"#\">My bikes</a><a href=\"#\">Shop</a></nav></header>",
+      "html": "<header class=\"ds-shell\"><a class=\"ds-wordmark\" href=\"#\">BikeCheck</a><span class=\"ds-specimen\">Devnet demo</span><nav><a href=\"#\" aria-current=\"page\">Check</a><a href=\"#\">My bikes</a><a href=\"#\">Shop</a></nav></header>",
       "css": ".ds-shell { background: var(--ink); color: var(--on-ink); padding: .7rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; } .ds-wordmark { font: 700 1.4rem/1 var(--cond); letter-spacing: .04em; text-transform: uppercase; color: var(--on-ink); text-decoration: none; } .ds-specimen { font: 700 .7rem/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); background: var(--amber); padding: .32rem .5rem; border-radius: 4px; margin-left: -.6rem; } .ds-shell nav { display: flex; gap: 1.4rem; } .ds-shell nav a { color: var(--on-ink-2); text-decoration: none; font: 600 1rem/1.5 var(--sans); padding: .45rem 0; border-bottom: 2px solid transparent; } .ds-shell nav a:hover { color: var(--on-ink); } .ds-shell nav a[aria-current='page'] { color: var(--on-ink); border-bottom-color: var(--amber); } .ds-shell a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }"
     },
     {
@@ -507,7 +507,7 @@
       "kind": "card",
       "refersTo": "title-document",
       "description": "Signature: paper title with guilloche head band, stamp, instruction and field grid.",
-      "html": "<article class=\"ds-doc\"><header class=\"ds-doc-head\"><span class=\"ds-doc-name\">Radbrief</span><span class=\"ds-doc-no\">No. Eo6m…X9JM</span></header><div class=\"ds-doc-status\"><span class=\"ds-stamp ds-stamp-registered\"><strong>Registered</strong><small>Shop-verified</small></span><p class=\"ds-instruction\">Only buy if the seller transfers this title to you.</p></div><div class=\"ds-doc-body\"><h1 class=\"ds-bike\">Cube Kathmandu Hybrid</h1><dl class=\"ds-fields\"><div><dt>Color</dt><dd>Grey</dd></div><div><dt>Registered</dt><dd>2026-10-26</dd></div><div><dt>Current owner</dt><dd class=\"ds-mono\"><a href=\"#\">GPq7…LEMW <svg viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5\"/></svg></a></dd></div><div><dt>Owners</dt><dd>1</dd></div></dl></div></article>",
+      "html": "<article class=\"ds-doc\"><header class=\"ds-doc-head\"><span class=\"ds-doc-name\">BikeCheck</span><span class=\"ds-doc-no\">No. Eo6m…X9JM</span></header><div class=\"ds-doc-status\"><span class=\"ds-stamp ds-stamp-registered\"><strong>Registered</strong><small>Shop-verified</small></span><p class=\"ds-instruction\">Only buy if the seller transfers this title to you.</p></div><div class=\"ds-doc-body\"><h1 class=\"ds-bike\">Cube Kathmandu Hybrid</h1><dl class=\"ds-fields\"><div><dt>Color</dt><dd>Grey</dd></div><div><dt>Registered</dt><dd>2026-10-26</dd></div><div><dt>Current owner</dt><dd class=\"ds-mono\"><a href=\"#\">GPq7…LEMW <svg viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5\"/></svg></a></dd></div><div><dt>Owners</dt><dd>1</dd></div></dl></div></article>",
       "css": ".ds-doc { background: var(--paper); color: var(--ink); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; font: 500 17px/1.5 var(--sans); } .ds-doc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.5rem 3.2rem; background: var(--ground-deep) url(/guilloche.svg) left center repeat-x; border-bottom: 1px solid var(--rule); } .ds-doc-name { font: 700 1rem/1.2 var(--cond); letter-spacing: .1em; text-transform: uppercase; } .ds-doc-no { font: 500 1.05rem/1.2 var(--mono); letter-spacing: .06em; font-variant-numeric: tabular-nums; } .ds-doc-status { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem; padding: 0 1.5rem 1.4rem; margin-top: -2.4rem; } .ds-instruction { margin: 1.6rem 0 0; flex: 1 1 16rem; font-size: 1.2rem; font-weight: 600; line-height: 1.35; } .ds-doc-body { padding: 1.2rem 1.5rem 1.5rem; border-top: 1px solid var(--rule); } .ds-bike { font: 700 2.1rem/1.1 var(--cond); margin: 0 0 1rem; } .ds-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; margin: 0; } .ds-fields > div { padding: .7rem 0; border-top: 1px solid var(--rule); } .ds-fields dt { font: 700 .72rem/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); margin-bottom: .35rem; } .ds-fields dd { margin: 0; font-size: 1.08rem; font-variant-numeric: tabular-nums; } .ds-mono { font: 500 .98rem/1.4 var(--mono) !important; } .ds-doc a { color: var(--link); text-underline-offset: .22em; display: inline-flex; align-items: center; gap: .3em; } .ds-doc a:hover { text-decoration-thickness: 2px; } .ds-doc a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; } .ds-stamp { --tilt: -3deg; display: inline-grid; justify-items: center; gap: .15rem; padding: .55rem 1.3rem .65rem; border: 7px double currentColor; border-radius: 8px; color: var(--slate); transform: rotate(var(--tilt)); white-space: nowrap; font-family: var(--cond); text-transform: uppercase; line-height: 1; mix-blend-mode: multiply; animation: ds-press .55s var(--ease-out) both; } .ds-stamp strong { font-weight: 700; font-size: 3rem; letter-spacing: .06em; } .ds-stamp small { font-weight: 600; font-size: .9rem; letter-spacing: .14em; } .ds-stamp-registered { color: var(--ok); } .ds-stamp-stolen { color: var(--bad); } @keyframes ds-press { from { transform: rotate(var(--tilt)) scale(1.07); filter: blur(1.2px); opacity: .7; } to { transform: rotate(var(--tilt)) scale(1); filter: blur(0); opacity: 1; } } @media (prefers-reduced-motion: reduce) { .ds-stamp { animation: none; } }"
     },
     {

@@ -1,4 +1,4 @@
-# Radbrief
+# BikeCheck
 
 A digital ownership title for every bicycle, on Solana devnet. **Check a used bike before you pay for it. No title in the seller's wallet, no deal.**
 
@@ -137,7 +137,7 @@ which npm   # use this path in ExecStart below
 
 ```ini
 [Unit]
-Description=Radbrief
+Description=BikeCheck
 Wants=network-online.target
 After=network-online.target
 

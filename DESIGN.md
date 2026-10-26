@@ -1,5 +1,5 @@
 ---
-name: Radbrief
+name: BikeCheck
 description: Check a used bike before you pay for it. A vehicle title on security paper, with the status pressed on as a rubber stamp.
 colors:
   ground: "#e3ebe5"
@@ -191,7 +191,7 @@ components:
     padding: "0.9rem 0.9rem 0.8rem"
 ---
 
-# Design System: Radbrief
+# Design System: BikeCheck
 
 ## Overview
 
@@ -325,10 +325,10 @@ Text links on the ink band in Barlow 600: `on-ink-2` at rest, `on-ink` on hover,
 The status pressed onto the title. Uppercase condensed main line (REGISTERED, STOLEN, NOT REGISTERED, NO HOLDER) over a tracked sub-line (Shop-verified, Title frozen, No title found, Title not held), inside a double rule in the state's ink, rotated -3deg. On the document it overlaps the head band (pulled up 2.4rem), multiplies into the paper and lands with one press: 0.55s from 1.07 scale, 1.2px blur and 70% opacity to rest, on `cubic-bezier(.16, 1, .3, 1)`. Reduced motion shows it at rest. A small variant without the sub-line keys outcomes on home and in title rows.
 
 ### Title Document (signature)
-The core surface. Deep-mint head band with the guilloche, "Radbrief" in condensed tracked caps on the left and "No." plus the title number in mono on the right. Then the stamp and instruction, any notice, the bike name and the two-column field grid, and the History timeline on paper wash: a 1px `field` spine with 9px dots filled green for register and transfer, red for stolen, ochre-ringed for unrecognised, each line linked to the explorer.
+The core surface. Deep-mint head band with the guilloche, "BikeCheck" in condensed tracked caps on the left and "No." plus the title number in mono on the right. Then the stamp and instruction, any notice, the bike name and the two-column field grid, and the History timeline on paper wash: a 1px `field` spine with 9px dots filled green for register and transfer, red for stolen, ochre-ringed for unrecognised, each line linked to the explorer.
 
 ### QR Sticker
-A white 16px-cornered sticker with a "Radbrief" condensed mark, a 176px ink-on-white QR code and a short caption, surrounded by a dashed cut line. Centred under the document.
+A white 16px-cornered sticker with a "BikeCheck" condensed mark, a 176px ink-on-white QR code and a short caption, surrounded by a dashed cut line. Centred under the document.
 
 ## Do's and Don'ts
 

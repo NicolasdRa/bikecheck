@@ -9,7 +9,7 @@ export default function QR({ path, caption }: { path: string; caption?: string }
   if (!url) return null;
   return (
     <figure className="sticker">
-      <span className="sticker-mark">Radbrief</span>
+      <span className="sticker-mark">BikeCheck</span>
       <QRCodeSVG value={url} size={176} marginSize={1} fgColor="#10283b" bgColor="#ffffff" />
       <figcaption>{caption ?? 'Scan to check this bike'}</figcaption>
     </figure>

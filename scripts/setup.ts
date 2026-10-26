@@ -43,7 +43,7 @@ const env = {
   NEXT_PUBLIC_RPC_URL: old.NEXT_PUBLIC_RPC_URL || 'https://api.devnet.solana.com',
   RPC_URL: old.RPC_URL ?? '',
   NEXT_PUBLIC_REGISTRY: registry.publicKey.toBase58(),
-  NEXT_PUBLIC_SHOP_NAME: old.NEXT_PUBLIC_SHOP_NAME || 'Radbrief Demo Shop',
+  NEXT_PUBLIC_SHOP_NAME: old.NEXT_PUBLIC_SHOP_NAME || 'BikeCheck Demo Shop',
   REGISTRY_SECRET_KEY: JSON.stringify(Array.from(registry.secretKey)),
   ADMIN_KEY: old.ADMIN_KEY || randomBytes(18).toString('base64url'),
 };
