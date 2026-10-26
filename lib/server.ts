@@ -282,6 +282,8 @@ async function prepare(ixs: TransactionInstruction[], mint: PublicKey) {
   // 60 s: a blockhash expires after roughly 60-90 s anyway.
   const ticket: Ticket = { mint: mint.toBase58(), blockhash, lastValidBlockHeight, expires: Date.now() + 60_000 };
   const payload = Buffer.from(JSON.stringify(ticket)).toString('base64url');
+  // Phantom mobile refuses to sign while the fee payer signature is missing. Safe: any change to the message voids it.
+  tx.partialSign(registry());
   return {
     tx: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
     ticket: `${payload}.${stamp(tx, payload)}`,
