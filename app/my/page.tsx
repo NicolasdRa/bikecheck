@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Transaction } from '@solana/web3.js';
+import { VersionedTransaction } from '@solana/web3.js';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import QR from '@/components/QR';
 import Stamp from '@/components/Stamp';
@@ -30,9 +30,10 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
     setError('');
     try {
       const { tx, ticket } = await postJson(`/api/tx/${action}`, body);
-      const signed = await signTransaction(Transaction.from(Uint8Array.from(atob(tx), (c) => c.charCodeAt(0))));
+      // Versioned, not legacy: Phantom mobile serializes a legacy Transaction with signature checks before it signs, and fails.
+      const signed = await signTransaction(VersionedTransaction.deserialize(Uint8Array.from(atob(tx), (c) => c.charCodeAt(0))));
       const { signature, pending } = await postJson('/api/tx/submit', {
-        tx: signed.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
+        tx: btoa(String.fromCharCode(...signed.serialize())),
         ticket,
       });
       setTransferOpen(false);
