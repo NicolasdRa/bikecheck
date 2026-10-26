@@ -91,7 +91,7 @@ Photos and file uploads, self-registration by owners, user accounts or email, re
 - **Same function everywhere:** put the normalize and hash code in one shared module so the browser and the server always produce the same result.
 
 ### 7.2 One mint per bike, at a deterministic address (key decision)
-- **Address:** each bike's title is a **Token-2022 mint** created with `SystemProgram.createAccountWithSeed`:
+- **Address:** each bike's title is a **Token-2022 mint** created at a `createWithSeed` address (set up with transfer + `allocateWithSeed` + `assignWithSeed`, so SOL pre-sent to the address can't block registration):
   - `base` = registry public key
   - `seed` = first 32 hex characters of `frameHash`
   - `programId` = `TOKEN_2022_PROGRAM_ID`
@@ -112,7 +112,7 @@ Photos and file uploads, self-registration by owners, user accounts or email, re
 - **Do not use the NonTransferable extension.** Titles must be transferable.
 
 ### 7.4 Registration transaction (single transaction, registry signs)
-1. `createAccountWithSeed` (the mint)
+1. transfer (rent top-up) + `allocateWithSeed` + `assignWithSeed` (the mint)
 2. `initializeMetadataPointer`
 3. `initializeMint` (decimals 0, mint authority = registry, freeze authority = registry)
 4. `initialize` token metadata, then `updateField` once for each additional field

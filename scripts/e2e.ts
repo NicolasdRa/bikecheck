@@ -1,6 +1,6 @@
 // PRD §11 steps 2-7 via the API route functions; alice and bob hold 0 SOL, so passing also proves the flows are gasless.
 // --conditions=react-server (package.json) lets tsx import the `server-only` modules.
-import { Keypair, LAMPORTS_PER_SOL, Transaction } from '@solana/web3.js';
+import { Keypair, LAMPORTS_PER_SOL, SystemProgram, Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
 import { TOKEN_2022_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { buildStolen, buildTransfer, connection, register, registry, submit } from '../lib/server';
 import { getBike, type Bike } from '../lib/bike';
@@ -80,6 +80,21 @@ const recovered = await expectBike('6 bob reports recovered: status registered',
 
 const unknown = await getBike(c, (await lookup(`NOPE${Date.now()}`, reg)).mint, reg);
 check('7 unknown frame: not registered', !unknown.exists);
+
+// Squatting: SOL sent to a frame's address before registration must not block it.
+const squatFrame = `${frame}-SQ`;
+const squatMint = (await lookup(squatFrame, reg)).mint;
+await sendAndConfirmTransaction(c, new Transaction().add(
+  SystemProgram.transfer({ fromPubkey: reg, toPubkey: squatMint, lamports: LAMPORTS_PER_SOL / 1000 }),
+), [registry()], { commitment: 'confirmed' });
+const squat = await error(() => register({ frame: squatFrame, make: 'Gazelle', model: 'Ultimate C8', color: 'Red', owner: aliceAddr }));
+let squatted: Bike = { exists: false };
+// Retry: by now this run has used up much of the public devnet RPC's per-connection budget.
+for (let tries = 0; tries < 5; tries++) {
+  squatted = await getBike(c, squatMint, reg).catch(async () => (await sleep(3000), { exists: false as const }));
+  if (squatted.exists) break;
+}
+check('8 pre-funded frame address still registers', !squat && squatted.exists && squatted.owner === aliceAddr, squat?.message);
 
 const kinds = recovered?.history.map((h) => h.kind).join(',');
 check('history classified', kinds === 'register,register-meta,transfer,stolen,recovered', kinds);

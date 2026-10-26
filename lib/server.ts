@@ -142,10 +142,11 @@ export async function cachedBike(mintStr: string): Promise<Bike> {
       return bike;
     },
     (e) => {
+      // Bridge short RPC hiccups only; older data must fail closed rather than show an outdated owner or status.
       const last = store.cache.get(key);
-      if (!last) throw e;
+      if (!last || Date.now() - last.at > 60_000) throw e;
       console.error(e);
-      return last.bike;
+      return last.bike.exists ? { ...last.bike, stale: true } : last.bike;
     },
   ).finally(() => {
     if (store.inflight.get(key) === read) store.inflight.delete(key);
@@ -159,7 +160,7 @@ function invalidate(mint: string) {
   store.inflight.delete(mint);
 }
 
-const BLOCKED = 'This frame’s address is blocked by a pre-funded account.';
+const BLOCKED = 'This frame’s address is used by another program.';
 const MINT_LEN = getMintLen([ExtensionType.MetadataPointer]);
 const rentFor = (meta: TokenMetadata) =>
   connection().getMinimumBalanceForRentExemption(MINT_LEN + TYPE_SIZE + LENGTH_SIZE + pack(meta).length);
@@ -183,18 +184,20 @@ export async function register(input: Record<string, unknown>) {
   };
   const c = connection();
   const existing = await c.getAccountInfo(mint, 'confirmed');
-  if (existing) {
+  // Anyone can send SOL to the derived address; an empty system account there is still ours to set up.
+  const prefunded = !!existing?.owner.equals(SystemProgram.programId) && existing.data.length === 0;
+  if (existing && !prefunded) {
     await checkResumable(existing, meta, owner);
   } else {
     try {
-      await createTitle(meta, owner, hash);
+      await createTitle(meta, owner, hash, existing?.lamports ?? 0);
     } catch (e) {
       // The first transaction may have landed even though confirming it failed.
       const landed = await c.getAccountInfo(mint, 'confirmed').catch((lookupError) => {
         console.error(e);
         throw lookupError;
       });
-      if (!landed) throw e;
+      if (!landed || landed.owner.equals(SystemProgram.programId)) throw e;
       await checkResumable(landed, meta, owner);
     }
   }
@@ -213,15 +216,19 @@ async function checkResumable(info: AccountInfo<Buffer>, meta: TokenMetadata, ow
   }
 }
 
-async function createTitle(meta: TokenMetadata, owner: PublicKey, hash: string) {
+async function createTitle(meta: TokenMetadata, owner: PublicKey, hash: string, funded: number) {
   const r = registry().publicKey;
   const { mint, name } = meta;
+  const seed = seedFor(hash);
   const ata = getAssociatedTokenAddressSync(mint, owner, false, TOKEN_2022_PROGRAM_ID);
-  const tx = new Transaction().add(
-    SystemProgram.createAccountWithSeed({
-      fromPubkey: r, newAccountPubkey: mint, basePubkey: r, seed: seedFor(hash),
-      lamports: await rentFor(meta), space: MINT_LEN, programId: TOKEN_2022_PROGRAM_ID,
-    }),
+  const tx = new Transaction();
+  const topUp = (await rentFor(meta)) - funded;
+  if (topUp > 0) tx.add(SystemProgram.transfer({ fromPubkey: r, toPubkey: mint, lamports: topUp }));
+  // Transfer + allocate + assign instead of createAccountWithSeed, which fails if someone pre-funded the address.
+  // Only the registry, as seed base, can sign allocate and assign, so a squatter can't take the address.
+  tx.add(
+    SystemProgram.allocate({ accountPubkey: mint, basePubkey: r, seed, space: MINT_LEN, programId: TOKEN_2022_PROGRAM_ID }),
+    SystemProgram.assign({ accountPubkey: mint, basePubkey: r, seed, programId: TOKEN_2022_PROGRAM_ID }),
     createInitializeMetadataPointerInstruction(mint, r, mint, TOKEN_2022_PROGRAM_ID),
     createInitializeMintInstruction(mint, 0, r, r, TOKEN_2022_PROGRAM_ID),
     createInitializeInstruction({

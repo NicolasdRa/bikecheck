@@ -181,7 +181,7 @@ Before the demo, run `sudo -u bikepass sh -c 'cd /opt/bike-pass/app && npm run e
 - **Gap before the theft report.** A thief can sell before the owner reports. The buyer rule ("seller must transfer the title") closes this gap; the stolen flag alone does not.
 - **Lost wallet = stuck title.** Real version: the shop re-issues the title after an ID check.
 - **Cold start.** Almost no bike has a title today, so most checks show grey.
-- **Pre-funded mint address.** Anyone can send SOL to the address a frame number maps to before the shop registers it. Registration then answers 409 ("This frame's address is blocked by a pre-funded account"); the MVP does not recover such addresses.
+- **Pre-funded mint address.** Anyone can send SOL to the address a frame number maps to before the shop registers it. Registration still works: it creates the title with transfer + `allocateWithSeed` + `assignWithSeed`, which only the registry can sign, and keeps the squatter's SOL in the title's rent.
 - **Seller proof is replayable for 5 minutes.** Whoever has the proof link can show it until it expires. Only the title transfer is real proof.
 - **npm audit advisories** in the dependencies of `@solana/web3.js` v1 are accepted for this devnet demo.
 - **Wallet addresses are public.** Anyone who scans the sticker sees the owner's wallet address and history. Under GDPR a wallet address can be personal data; a real version needs a privacy review.

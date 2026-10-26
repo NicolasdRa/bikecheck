@@ -32,7 +32,7 @@ export default async function BikePage({
     );
   }
 
-  const proof = sig && t && bike.owner ? proofValid(mint, bike.owner, sig, t) : null;
+  const proof = sig && t && bike.owner && !bike.stale ? proofValid(mint, bike.owner, sig, t) : null;
   return (
     <>
       {bike.status === 'stolen' ? (
@@ -51,6 +51,7 @@ export default async function BikePage({
           <span>Only buy if the seller transfers this title to you.</span>
         </div>
       )}
+      {bike.stale && <p className="muted">Solana is not answering right now. This is the state from up to a minute ago; seller proofs can’t be checked. Reload to try again.</p>}
       {proof !== null && (
         <div className={`banner ${proof ? 'green' : 'grey'}`}>
           <strong>{proof ? 'Seller owns this title' : 'Seller proof invalid or expired'}</strong>

@@ -19,6 +19,7 @@ export type Bike =
       owner: string | null;
       ownersCount: number;
       history: HistoryEvent[];
+      stale?: true;
     };
 
 // TokenError means "not a readable mint" (missing, wrong owner or layout). RPC failures must propagate instead.
@@ -140,7 +141,12 @@ export async function getBike(connection: Connection, mint: PublicKey, registry:
     history.push({ sig: ok[i].signature, time: tx.blockTime ?? null, ...classify(memoOf(tx), fromRegistry, after?.owner ?? null) });
   });
   // The last account that received the title is the only candidate; a burn or close leaves no holder.
-  const holder = lastAccount ? await holderAt(connection, lastAccount) : null;
+  let holder = lastAccount ? await holderAt(connection, lastAccount) : null;
+  // A full page can hide the latest transfer behind spam; only then pay for the rate-limited lookup.
+  if (!holder && sigs.length >= 1000) {
+    const top = (await connection.getTokenLargestAccounts(mint, 'confirmed')).value.find((a) => a.amount === '1');
+    if (top) holder = await holderAt(connection, top.address);
+  }
 
   const field = (k: string) => meta?.additionalMetadata.find(([key]) => key === k)?.[1] ?? '';
   return {
