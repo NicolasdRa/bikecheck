@@ -8,7 +8,8 @@
     "start": "next start",
     "setup": "tsx scripts/setup.ts",
     "test": "tsx --test lib/frame.test.ts",
-    "e2e": "tsx --env-file=.env.local --conditions=react-server scripts/e2e.ts"
+    "e2e": "tsx --env-file=.env.local --conditions=react-server scripts/e2e.ts",
+    "demo": "tsx --env-file=.env.local --conditions=react-server scripts/demo.ts"
   },
   "dependencies": {
     "@solana/spl-token": "^0.4.15",
