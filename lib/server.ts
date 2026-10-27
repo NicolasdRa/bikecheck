@@ -283,6 +283,7 @@ async function prepare(ixs: TransactionInstruction[], mint: PublicKey) {
   const ticket: Ticket = { mint: mint.toBase58(), blockhash, lastValidBlockHeight, expires: Date.now() + 60_000 };
   const payload = Buffer.from(JSON.stringify(ticket)).toString('base64url');
   // Phantom mobile refuses to sign while the fee payer signature is missing. Safe: any change to the message voids it.
+  // So submit is only a relay: every authorization check belongs in the build* functions, before this signature.
   tx.partialSign(registry());
   return {
     tx: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
@@ -338,7 +339,7 @@ export async function buildStolen(body: Record<string, unknown>) {
   ], title.mint);
 }
 
-// The registry only co-signs a message it built itself (proven by the ticket), after the wallet signed it.
+// Relays a message the registry built and pre-signed (proven by the ticket) once the wallet has signed it too.
 export async function submit(body: Record<string, unknown>) {
   let tx: Transaction;
   try {
