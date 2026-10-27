@@ -273,12 +273,13 @@ Prepare 2–3 funded test wallets in advance. The judges want the app shown live
 ### 13.1 Roadmap: multi-shop registration with shop wallets
 The MVP has one shared `ADMIN_KEY`, so shops cannot be told apart or locked out one by one. Next version:
 - **Each shop signs with its own wallet** (e.g. Phantom). No shared secret.
-- **Approved-shop list.** The server keeps the public keys of approved shops, each with its display name.
-- **Registration reuses the gasless pattern (§7.6).** The server builds the registration with the registry as fee payer and the shop wallet as a required signer, checks the shop is on the list, returns it with a ticket, and submits after the shop signs.
+- **Approved-shop list on chain from day one.** The list of approved shop public keys and display names lives in a public onchain account (a small program or list account), not on the BikeCheck server. Every addition and removal is a public, dated transaction, so nobody can quietly add a fake shop.
+- **Shared control of the list.** Only a 2-of-3 multisig (a wallet that needs two of three signatures) can change the list, held by independent parties, for example BikeCheck, the ADFC and a bike-shop association. No single party, BikeCheck included, can add or remove a shop alone.
+- **Why a list at all.** Without one, anyone could act as a shop, including a thief registering a stolen bike first (see §13, first registration is the trust anchor). The list stays; the goal is that it is public and not controlled by one party.
+- **Registration reuses the gasless pattern (§7.6).** The server builds the registration with the registry as fee payer and the shop wallet as a required signer, checks the shop is on the onchain list, returns it with a ticket, and submits after the shop signs. Anyone can re-check a title's shop against the same public list.
 - **Provable verifier.** The title metadata stores the shop's public key next to `verifiedBy`, and the shop's signature sits in the registration transaction. Anyone can check which shop verified a bike without trusting BikeCheck.
-- **Revocation.** Removing a shop from the list stops new registrations. Titles it already issued stay valid and keep its key, so a revoked shop's bikes stay traceable.
-- **Unchanged:** the registry stays mint, freeze and metadata-update authority and pays all fees.
-- **Later option:** move the approved-shop list on chain (a small program or list account), so the list itself is public and auditable.
+- **Revocation.** Removing a shop from the onchain list (multisig) stops new registrations. Titles it already issued stay valid and keep its key, so a revoked shop's bikes stay traceable.
+- **Unchanged:** the registry stays mint, freeze and metadata-update authority and pays all fees. This remaining central role is stated openly (§13); moving those authorities to the same multisig is a later step.
 
 ## 14. Deliverables
 - Git repository with the README: problem, solution, why Solana, setup in under 5 commands, demo script, architecture diagram (text or Mermaid), limitations.
