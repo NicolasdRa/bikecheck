@@ -281,6 +281,31 @@ The MVP has one shared `ADMIN_KEY`, so shops cannot be told apart or locked out 
 - **Revocation.** Removing a shop from the onchain list (multisig) stops new registrations. Titles it already issued stay valid and keep its key, so a revoked shop's bikes stay traceable.
 - **Unchanged:** the registry stays mint, freeze and metadata-update authority and pays all fees. This remaining central role is stated openly (§13); moving those authorities to the same multisig is a later step.
 
+### 13.2 Business model
+**Rule: buyers and owners never pay.** Checking a bike stays free and needs no wallet or account. Transfers and stolen reports stay gasless.
+
+**Onchain cost per action (measured on devnet; paid by the registry):**
+
+| Action | Cost | Breakdown |
+|---|---|---|
+| Register a bike | ~0.005 SOL | title mint rent ~0.0035 SOL + owner token account rent ~0.0015 SOL + 2 fees of 0.000005 SOL |
+| Transfer | 0.00001 SOL | fee for 2 signatures; the buyer's new token account rent is refunded by closing the seller's |
+| Report stolen / recovered | 0.00001 SOL | fee for 2 signatures |
+| Check, history, seller proof | free | reads and message signatures only |
+
+Rent is a deposit held by the account, not burned. The title mint keeps its rent for good, because a mint with supply cannot be closed. The registration cost is therefore almost all of the cost of a title's life.
+
+**Who pays: the shop, per bike registered.** The shop pays a fixed fee in EUR per registration, priced above the onchain cost so a SOL price swing does not eat the margin. Alternative for high-volume shops: a monthly subscription with a registration allowance.
+
+**Why a shop would pay (hypotheses, not yet tested with shops):**
+- A bike sold with a digital title is a selling point and builds trust with the customer.
+- Fewer disputes about ownership when the customer resells or files an insurance claim.
+- A possible link to insurers (proof of ownership at purchase), named in §13 as a next step.
+
+**Not in the model:** no fees for buyers or owners, no token of our own, no advertising, no sale of data.
+
+**Open questions:** willingness to pay of Berlin bike shops (interviews needed), the EUR price point, who funds the registry before the first shops sign up (grant, §13 next steps), and the mainnet SOL price at launch.
+
 ## 14. Deliverables
 - Git repository with the README: problem, solution, why Solana, setup in under 5 commands, demo script, architecture diagram (text or Mermaid), limitations.
 - `.env.example` (no secrets committed).
