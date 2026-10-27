@@ -268,7 +268,17 @@ Prepare 2–3 funded test wallets in advance. The judges want the app shown live
 
 **Prior art to name:** Collector Crypt tokenizes physical trading cards on Solana, but it locks the cards in a vault, so token and item cannot separate. A bike rides around. The frame number is the only link, and that is the weak point to state openly.
 
-**Next steps:** Superteam Germany grant (up to 10K USDG) or the Colosseum hackathon, bike-shop and police coding-event partners, multi-issuer support (several shops), photo hashes, insurance integration, mainnet.
+**Next steps:** Superteam Germany grant (up to 10K USDG) or the Colosseum hackathon, bike-shop and police coding-event partners, multi-shop registration with shop wallets (§13.1), photo hashes, insurance integration, mainnet.
+
+### 13.1 Roadmap: multi-shop registration with shop wallets
+The MVP has one shared `ADMIN_KEY`, so shops cannot be told apart or locked out one by one. Next version:
+- **Each shop signs with its own wallet** (e.g. Phantom). No shared secret.
+- **Approved-shop list.** The server keeps the public keys of approved shops, each with its display name.
+- **Registration reuses the gasless pattern (§7.6).** The server builds the registration with the registry as fee payer and the shop wallet as a required signer, checks the shop is on the list, returns it with a ticket, and submits after the shop signs.
+- **Provable verifier.** The title metadata stores the shop's public key next to `verifiedBy`, and the shop's signature sits in the registration transaction. Anyone can check which shop verified a bike without trusting BikeCheck.
+- **Revocation.** Removing a shop from the list stops new registrations. Titles it already issued stay valid and keep its key, so a revoked shop's bikes stay traceable.
+- **Unchanged:** the registry stays mint, freeze and metadata-update authority and pays all fees.
+- **Later option:** move the approved-shop list on chain (a small program or list account), so the list itself is public and auditable.
 
 ## 14. Deliverables
 - Git repository with the README: problem, solution, why Solana, setup in under 5 commands, demo script, architecture diagram (text or Mermaid), limitations.
