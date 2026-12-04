@@ -17,7 +17,10 @@ const b64url = (bytes: Uint8Array) =>
     .replace(/\//g, '_')
     .replace(/=+$/, '');
 
-function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, sig: string) => void }) {
+// `after` is the bike's new state (null = it left this wallet), or undefined while the outcome is not confirmed.
+type Done = (text: string, sig: string, after?: OwnedBike | null) => void;
+
+function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: Done }) {
   const { signTransaction, signMessage } = useAppWallet();
   const [mode, setMode] = useState<'idle' | 'transfer' | 'confirm-stolen'>('idle');
   const [to, setTo] = useState('');
@@ -26,7 +29,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
   const [proof, setProof] = useState('');
 
   // Server builds the tx (registry pays fees), the wallet signs, then the server co-signs and sends it.
-  async function gasless(action: 'transfer' | 'stolen', body: object, done: string) {
+  async function gasless(action: 'transfer' | 'stolen', body: object, done: string, after: OwnedBike | null) {
     if (!signTransaction) return setError('This wallet cannot sign transactions.');
     setBusy(true);
     setError('');
@@ -42,7 +45,8 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
       });
       setMode('idle');
       setProof('');
-      onDone(pending ? 'Sent. It may take a moment, check Explorer.' : done, signature);
+      if (pending) onDone('Sent. It may take a moment, check Explorer.', signature);
+      else onDone(done, signature, after);
     } catch (e) {
       setError((e as Error).message || 'Something went wrong.');
     } finally {
@@ -78,7 +82,12 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
               type="button"
               className="danger"
               disabled={busy}
-              onClick={() => gasless('stolen', { mint: bike.mint, owner, stolen: true }, 'Reported stolen.')}
+              onClick={() =>
+                gasless('stolen', { mint: bike.mint, owner, stolen: true }, 'Reported stolen.', {
+                  ...bike,
+                  stolen: true,
+                })
+              }
             >
               {busy ? 'Waiting for wallet…' : 'Yes, freeze title'}
             </button>
@@ -108,7 +117,12 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
               type="button"
               className="primary"
               disabled={busy}
-              onClick={() => gasless('stolen', { mint: bike.mint, owner, stolen: false }, 'Reported recovered.')}
+              onClick={() =>
+                gasless('stolen', { mint: bike.mint, owner, stolen: false }, 'Reported recovered.', {
+                  ...bike,
+                  stolen: false,
+                })
+              }
             >
               Report recovered
             </button>
@@ -130,7 +144,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
           className="form transfer"
           onSubmit={(e) => {
             e.preventDefault();
-            gasless('transfer', { mint: bike.mint, from: owner, to: to.trim() }, 'Title transferred.');
+            gasless('transfer', { mint: bike.mint, from: owner, to: to.trim() }, 'Title transferred.', null);
           }}
         >
           <label>
@@ -163,9 +177,6 @@ export default function MyBikes() {
   const [bikes, setBikes] = useState<OwnedBike[] | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; sig: string } | null>(null);
-  const [reloads, setReloads] = useState(0);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reloads is the refetch trigger after an action
   useEffect(() => {
     if (!publicKey) return setBikes(null);
     if (!REGISTRY_KEY) return setError('The registry is not configured. Run npm run setup and rebuild.');
@@ -184,7 +195,7 @@ export default function MyBikes() {
     return () => {
       ignore = true;
     };
-  }, [connection, publicKey, reloads]);
+  }, [connection, publicKey]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a notice belongs to the wallet that caused it
   useEffect(() => setNotice(null), [publicKey]);
@@ -231,9 +242,11 @@ export default function MyBikes() {
           <BikeCard
             key={b.mint}
             bike={b}
-            onDone={(text, sig) => {
+            onDone={(text, sig, after) => {
               setNotice({ text, sig });
-              setReloads((n) => n + 1);
+              // Apply the confirmed outcome here: the browser's RPC can lag behind the server's, so a refetch may show old state.
+              if (after !== undefined)
+                setBikes((list) => list?.flatMap((x) => (x.mint !== b.mint ? [x] : after ? [after] : [])) ?? null);
             }}
           />
         ))}
