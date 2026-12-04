@@ -22,7 +22,7 @@ function keypairFrom(json: string, where: string) {
   }
 }
 
-// Keep values the user already set (RPC keys, shop name, admin key) when re-running.
+// Keep values the user already set (RPC keys, shop name, admin key, extra variables) when re-running.
 const old: Record<string, string> = {};
 if (existsSync(ENVFILE)) {
   for (const line of readFileSync(ENVFILE, 'utf8').split('\n')) {
@@ -45,6 +45,8 @@ const registry = fromFile ?? fromEnv ?? Keypair.generate();
 if (!fromFile) writePrivate(KEYFILE, JSON.stringify(Array.from(registry.secretKey)));
 
 const env = {
+  // Keep keys this script does not manage, such as NEXT_PUBLIC_PRIVY_APP_ID.
+  ...old,
   // Empty means the default in lib/config.ts.
   NEXT_PUBLIC_RPC_URL: old.NEXT_PUBLIC_RPC_URL ?? '',
   RPC_URL: old.RPC_URL ?? '',
