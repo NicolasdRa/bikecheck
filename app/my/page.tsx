@@ -18,7 +18,7 @@ const b64url = (bytes: Uint8Array) =>
     .replace(/=+$/, '');
 
 function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, sig: string) => void }) {
-  const { publicKey, signTransaction, signMessage } = useAppWallet();
+  const { signTransaction, signMessage } = useAppWallet();
   const [mode, setMode] = useState<'idle' | 'transfer' | 'confirm-stolen'>('idle');
   const [to, setTo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,7 +27,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
 
   // Server builds the tx (registry pays fees), the wallet signs, then the server co-signs and sends it.
   async function gasless(action: 'transfer' | 'stolen', body: object, done: string) {
-    if (!publicKey || !signTransaction) return setError('This wallet cannot sign transactions.');
+    if (!signTransaction) return setError('This wallet cannot sign transactions.');
     setBusy(true);
     setError('');
     try {
@@ -61,7 +61,8 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
     }
   }
 
-  const owner = publicKey?.toBase58();
+  // The address that holds this title, not "the" wallet address: one login may hold titles at several addresses.
+  const { owner } = bike;
   return (
     <li className="title-row">
       <div className="title-row-head">

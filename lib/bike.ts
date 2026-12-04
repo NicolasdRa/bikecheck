@@ -185,7 +185,7 @@ export async function getBike(connection: Connection, mint: PublicKey, registry:
   };
 }
 
-export type OwnedBike = { mint: string; name: string; stolen: boolean };
+export type OwnedBike = { mint: string; owner: string; name: string; stolen: boolean };
 
 export async function listBikes(connection: Connection, owner: PublicKey, registry: PublicKey): Promise<OwnedBike[]> {
   const { value } = await connection.getParsedTokenAccountsByOwner(
@@ -207,7 +207,12 @@ export async function listBikes(connection: Connection, owner: PublicKey, regist
         !(await isGenuineTitle(mint, meta, registry))
       )
         return null;
-      return { mint: i.mint as string, name: meta.name.replace(/^BikeCheck /, ''), stolen: i.state === 'frozen' };
+      return {
+        mint: i.mint as string,
+        owner: owner.toBase58(),
+        name: meta.name.replace(/^BikeCheck /, ''),
+        stolen: i.state === 'frozen',
+      };
     }),
   );
   return bikes.filter((b): b is OwnedBike => b !== null);
