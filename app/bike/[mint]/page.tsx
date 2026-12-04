@@ -3,7 +3,7 @@ import Icon, { ExternalLink } from '@/components/Icon';
 import QR from '@/components/QR';
 import Stamp from '@/components/Stamp';
 import type { Bike } from '@/lib/bike';
-import { explorerAddress, explorerTx, short } from '@/lib/config';
+import { explorerAddress, explorerTx, PROOF_TTL_S, short } from '@/lib/config';
 import { cachedBike, proofValid, rateLimit } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
@@ -88,7 +88,7 @@ export default async function BikePage({
             <p>
               <strong>{proof ? 'Seller owns this title' : 'Seller proof invalid or expired'}</strong>
               {proof
-                ? ' Signed by the current owner’s wallet within the last 5 minutes. A copied link stays valid for that window, so still insist on the title transfer.'
+                ? ` Signed by the current owner’s wallet within the last ${PROOF_TTL_S / 60} minutes. A copied link stays valid for that window, so still insist on the title transfer.`
                 : ' Ask the seller to show a fresh proof.'}
             </p>
           </div>

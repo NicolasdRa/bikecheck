@@ -13,6 +13,10 @@ export const REGISTRY_KEY = (() => {
 export const MEMO_PROGRAM_ID = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
 export const SYMBOL = 'BIKECHECK';
 
+// Seller proof: the owner signs this message, and the bike page accepts it for PROOF_TTL_S seconds.
+export const PROOF_TTL_S = 300;
+export const proofMessage = (mint: string, t: number | string) => `bikecheck:proof:${mint}:${t}`;
+
 export const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig}?cluster=devnet`;
 export const explorerAddress = (a: string) => `https://explorer.solana.com/address/${a}?cluster=devnet`;
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;

@@ -36,7 +36,16 @@ import {
   TransactionInstruction,
 } from '@solana/web3.js';
 import { type Bike, genuine, getBike, getHolder, hasDetails, metadataOf } from './bike';
-import { MEMO_PROGRAM_ID, PUBLIC_RPC_URL, REGISTRY_KEY, SHOP_NAME, SYMBOL, sleep } from './config';
+import {
+  MEMO_PROGRAM_ID,
+  PROOF_TTL_S,
+  PUBLIC_RPC_URL,
+  proofMessage,
+  REGISTRY_KEY,
+  SHOP_NAME,
+  SYMBOL,
+  sleep,
+} from './config';
 import { lookup, seedFor } from './frame';
 
 type Ticket = { mint: string; blockhash: string; lastValidBlockHeight: number; expires: number };
@@ -475,13 +484,14 @@ async function confirmOutcome(signature: string, p: Ticket) {
 
 export function proofValid(mint: string, owner: string, sig: string, t: string) {
   const age = Date.now() / 1000 - Number(t);
-  if (!(age >= -60 && age < 300)) return false;
+  // -60: tolerate a phone clock that runs up to a minute fast.
+  if (!(age >= -60 && age < PROOF_TTL_S)) return false;
   try {
     const key = createPublicKey({
       key: { kty: 'OKP', crv: 'Ed25519', x: new PublicKey(owner).toBuffer().toString('base64url') },
       format: 'jwk',
     });
-    return verify(null, Buffer.from(`bikecheck:proof:${mint}:${t}`), key, Buffer.from(sig, 'base64url'));
+    return verify(null, Buffer.from(proofMessage(mint, t)), key, Buffer.from(sig, 'base64url'));
   } catch {
     return false;
   }
