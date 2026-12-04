@@ -35,7 +35,7 @@ import {
   Transaction,
   TransactionInstruction,
 } from '@solana/web3.js';
-import { type Bike, genuine, getBike, getHolder, hasFrameHash, metadataOf } from './bike';
+import { type Bike, genuine, getBike, getHolder, hasDetails, metadataOf } from './bike';
 import { MEMO_PROGRAM_ID, PUBLIC_RPC_URL, REGISTRY_KEY, SHOP_NAME, SYMBOL, sleep } from './config';
 import { lookup, seedFor } from './frame';
 
@@ -253,7 +253,7 @@ async function checkResumable(info: AccountInfo<Buffer>, meta: TokenMetadata, ow
   if (!info.owner.equals(TOKEN_2022_PROGRAM_ID)) fail(409, BLOCKED);
   const c = connection();
   const [onchain, holder] = await Promise.all([metadataOf(c, meta.mint), getHolder(c, meta.mint, owner)]);
-  if (!onchain || hasFrameHash(onchain) || onchain.name !== meta.name || !holder) {
+  if (!onchain || hasDetails(onchain) || onchain.name !== meta.name || !holder) {
     fail(409, 'This bike is already registered.');
   }
 }
@@ -289,6 +289,14 @@ async function createTitle(meta: TokenMetadata, owner: PublicKey, hash: string, 
       symbol: SYMBOL,
       uri: '',
     }),
+    // In the first transaction, so the title counts as genuine even if the details transaction never lands.
+    createUpdateFieldInstruction({
+      programId: TOKEN_2022_PROGRAM_ID,
+      metadata: mint,
+      updateAuthority: r,
+      field: 'frameHash',
+      value: hash,
+    }),
     createAssociatedTokenAccountIdempotentInstruction(r, ata, owner, mint, TOKEN_2022_PROGRAM_ID),
     createMintToInstruction(mint, ata, r, 1, [], TOKEN_2022_PROGRAM_ID),
     createSetAuthorityInstruction(mint, r, AuthorityType.MintTokens, null, [], TOKEN_2022_PROGRAM_ID),
@@ -297,7 +305,7 @@ async function createTitle(meta: TokenMetadata, owner: PublicKey, hash: string, 
   await sendAndConfirmTransaction(connection(), tx, [registry()], { commitment: 'confirmed' });
 }
 
-// Fields go in a second transaction: all of it in one would exceed the 1232-byte limit.
+// The other fields go in a second transaction: all of it in one would exceed the 1232-byte limit.
 async function writeFields(meta: TokenMetadata) {
   const c = connection();
   const r = registry().publicKey;
@@ -307,6 +315,7 @@ async function writeFields(meta: TokenMetadata) {
       const topUp = (await rentFor(meta)) - (await c.getBalance(meta.mint, 'confirmed'));
       if (topUp > 0) tx.add(SystemProgram.transfer({ fromPubkey: r, toPubkey: meta.mint, lamports: topUp }));
       for (const [field, value] of meta.additionalMetadata) {
+        if (field === 'frameHash') continue;
         tx.add(
           createUpdateFieldInstruction({
             programId: TOKEN_2022_PROGRAM_ID,
@@ -326,7 +335,7 @@ async function writeFields(meta: TokenMetadata) {
         fail(502, 'The title was created but its details could not be saved. Submit the form again to finish.');
       await sleep(1500);
       // The previous attempt may have landed even though confirming it failed.
-      if (hasFrameHash(await metadataOf(c, meta.mint).catch(() => null))) return;
+      if (hasDetails(await metadataOf(c, meta.mint).catch(() => null))) return;
     }
   }
 }

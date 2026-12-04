@@ -35,7 +35,8 @@ export const metadataOf = (connection: Connection, mint: PublicKey) =>
     throw e;
   });
 
-export const hasFrameHash = (meta: TokenMetadata | null) => !!meta?.additionalMetadata.some(([k]) => k === 'frameHash');
+// verifiedBy is the last field the registration writes, so its presence means the details landed.
+export const hasDetails = (meta: TokenMetadata | null) => !!meta?.additionalMetadata.some(([k]) => k === 'verifiedBy');
 
 async function holderAt(connection: Connection, tokenAccount: PublicKey) {
   try {
