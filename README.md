@@ -101,6 +101,7 @@ flowchart LR
 - **Registration is always two transactions.** The first (create, metadata pointer, mint, metadata, ATA, mint 1, remove mint authority, memo) is ~840 bytes; adding the six metadata fields gets close to the 1232-byte limit depending on input lengths. The second carries `bikecheck:register-meta` and is retried up to 3 times (it stops early if the fields already landed). Submitting the same frame again finishes a half-registered bike instead of refusing it, but only for the same owner and make/model.
 - **Genuineness check.** Anyone can create a mint that copies our name and symbol, so a title only counts (bike page, `/my`, all actions) if its address equals `createWithSeed(registry, frameHash)`. Only the registry can create an account at that address.
 - **Owner count from token balances**, not memos, so a title moved directly from a wallet still counts (it shows as "Unrecognized change"). Memos only label events in transactions paid by the registry; anyone can attach memo text.
+- **Email login (optional).** With `NEXT_PUBLIC_PRIVY_APP_ID` set, `/my` also offers login by email or passkey. Privy creates an embedded Solana wallet in the background, and it signs the same registry-paid transactions as Phantom (tested: the message bytes stay unchanged). Privy's confirm screens are off, since every signature starts with a button on our page. Without the variable the app is Phantom-only, as before.
 - **Seller proof** signatures are base64url in the link and verified with Node's built-in Ed25519 (`tweetnacl` is not installed with web3.js 1.99, and `bs58` is not needed).
 - **Bike page** is a server component that reads through the same cache as `/api/bike`; `/my` reads owned titles straight from the RPC in the browser.
 - **Rate limit is 30 per minute, not the PRD's example 10:** at a venue everyone shares one NAT address.
@@ -109,7 +110,7 @@ flowchart LR
 ## Deploy to Vercel (free Hobby plan)
 
 1. `npx vercel login`, then `npx vercel link` in the repo.
-2. Add the variables from `.env.local` as Production env vars (`npx vercel env add <NAME> production`, paste the value): `NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_REGISTRY`, `NEXT_PUBLIC_SHOP_NAME`, `REGISTRY_SECRET_KEY`, `ADMIN_KEY`, and optionally `RPC_URL` (keyed Helius devnet URL, server only).
+2. Add the variables from `.env.local` as Production env vars (`npx vercel env add <NAME> production`, paste the value): `NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_REGISTRY`, `NEXT_PUBLIC_SHOP_NAME`, `REGISTRY_SECRET_KEY`, `ADMIN_KEY`, and optionally `RPC_URL` (keyed Helius devnet URL, server only) and `NEXT_PUBLIC_PRIVY_APP_ID` (email login).
 3. `npx vercel --prod`. Open the printed `https://….vercel.app` URL in Phantom's in-app browser.
 
 `NEXT_PUBLIC_*` values are baked in at build time, so redeploy after changing them.

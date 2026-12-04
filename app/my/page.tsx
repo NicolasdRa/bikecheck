@@ -2,11 +2,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { VersionedTransaction } from '@solana/web3.js';
-import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { useConnection } from '@solana/wallet-adapter-react';
 import QR from '@/components/QR';
 import Stamp from '@/components/Stamp';
 import Icon, { ExternalLink } from '@/components/Icon';
-import { WalletButton } from '@/components/Providers';
+import { EmailLogin, WalletButton, useAppWallet } from '@/components/Providers';
 import { REGISTRY_KEY, explorerTx } from '@/lib/config';
 import { listBikes, type OwnedBike } from '@/lib/bike';
 import { postJson } from '@/lib/api';
@@ -14,7 +14,7 @@ import { postJson } from '@/lib/api';
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, sig: string) => void }) {
-  const { publicKey, signTransaction, signMessage } = useWallet();
+  const { publicKey, signTransaction, signMessage } = useAppWallet();
   const [transferOpen, setTransferOpen] = useState(false);
   const [confirmStolen, setConfirmStolen] = useState(false);
   const [to, setTo] = useState('');
@@ -109,7 +109,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
 
 export default function MyBikes() {
   const { connection } = useConnection();
-  const { publicKey } = useWallet();
+  const { publicKey } = useAppWallet();
   const [bikes, setBikes] = useState<OwnedBike[] | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; sig: string } | null>(null);
@@ -129,13 +129,18 @@ export default function MyBikes() {
     return () => { ignore = true; };
   }, [connection, publicKey, reloads]);
 
+  useEffect(() => setNotice(null), [publicKey]);
+
   if (!publicKey) {
     return (
       <>
         <h1 className="page-title">My bikes</h1>
         <div className="empty">
-          <p>Connect your wallet to see your bikes.</p>
-          <WalletButton />
+          <p>Log in or connect your wallet to see your bikes.</p>
+          <div className="actions">
+            <EmailLogin />
+            <WalletButton />
+          </div>
         </div>
       </>
     );

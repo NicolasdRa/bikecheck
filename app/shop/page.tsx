@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useWallet } from '@solana/wallet-adapter-react';
+import { useAppWallet } from '@/components/Providers';
 import QR from '@/components/QR';
 import Icon from '@/components/Icon';
 import { postJson } from '@/lib/api';
@@ -9,7 +9,7 @@ import { postJson } from '@/lib/api';
 const empty = { frame: '', make: '', model: '', color: '', owner: '' };
 
 export default function Shop() {
-  const { publicKey } = useWallet();
+  const { publicKey } = useAppWallet();
   const [adminKey, setAdminKey] = useState('');
   const [form, setForm] = useState(empty);
   const [busy, setBusy] = useState(false);
