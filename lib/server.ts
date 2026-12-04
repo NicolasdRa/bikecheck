@@ -1,20 +1,43 @@
 import 'server-only';
 import { createHash, createHmac, createPublicKey, timingSafeEqual, verify } from 'node:crypto';
 import {
-  Connection, Keypair, PublicKey, SendTransactionError, SystemProgram, Transaction, TransactionInstruction,
-  sendAndConfirmTransaction, type AccountInfo,
-} from '@solana/web3.js';
-import {
-  AuthorityType, ExtensionType, LENGTH_SIZE, TOKEN_2022_PROGRAM_ID, TYPE_SIZE,
-  createAssociatedTokenAccountIdempotentInstruction, createCloseAccountInstruction, createFreezeAccountInstruction,
-  createInitializeMetadataPointerInstruction, createInitializeMintInstruction, createMintToInstruction,
-  createSetAuthorityInstruction, createThawAccountInstruction, createTransferCheckedInstruction,
-  getAssociatedTokenAddressSync, getMintLen,
+  AuthorityType,
+  createAssociatedTokenAccountIdempotentInstruction,
+  createCloseAccountInstruction,
+  createFreezeAccountInstruction,
+  createInitializeMetadataPointerInstruction,
+  createInitializeMintInstruction,
+  createMintToInstruction,
+  createSetAuthorityInstruction,
+  createThawAccountInstruction,
+  createTransferCheckedInstruction,
+  ExtensionType,
+  getAssociatedTokenAddressSync,
+  getMintLen,
+  LENGTH_SIZE,
+  TOKEN_2022_PROGRAM_ID,
+  TYPE_SIZE,
 } from '@solana/spl-token';
-import { createInitializeInstruction, createUpdateFieldInstruction, pack, type TokenMetadata } from '@solana/spl-token-metadata';
+import {
+  createInitializeInstruction,
+  createUpdateFieldInstruction,
+  pack,
+  type TokenMetadata,
+} from '@solana/spl-token-metadata';
+import {
+  type AccountInfo,
+  Connection,
+  Keypair,
+  PublicKey,
+  SendTransactionError,
+  SystemProgram,
+  sendAndConfirmTransaction,
+  Transaction,
+  TransactionInstruction,
+} from '@solana/web3.js';
+import { type Bike, genuine, getBike, getHolder, hasFrameHash, metadataOf } from './bike';
 import { MEMO_PROGRAM_ID, PUBLIC_RPC_URL, SHOP_NAME, SYMBOL, sleep } from './config';
 import { lookup, seedFor } from './frame';
-import { genuine, getBike, getHolder, hasFrameHash, metadataOf, type Bike } from './bike';
 
 type Ticket = { mint: string; blockhash: string; lastValidBlockHeight: number; expires: number };
 type Store = {
@@ -23,9 +46,9 @@ type Store = {
   inflight: Map<string, Promise<Bike>>;
 };
 // On globalThis so `next dev` hot reloads don't wipe it. Per instance only: on Vercel this is a best-effort cache.
-const store = ((globalThis as { __bikecheck?: Store }).__bikecheck ??= {
-  hits: new Map(), cache: new Map(), inflight: new Map(),
-});
+const shared = globalThis as { __bikecheck?: Store };
+shared.__bikecheck ??= { hits: new Map(), cache: new Map(), inflight: new Map() };
+const store = shared.__bikecheck;
 
 function sweep<V>(map: Map<string, V>, expired: (v: V) => boolean) {
   if (map.size > 500) for (const [k, v] of map) if (expired(v)) map.delete(k);
@@ -93,7 +116,8 @@ const digest = (s: string | Uint8Array) => createHash('sha256').update(s).digest
 
 export function checkAdmin(req: Request) {
   const key = process.env.ADMIN_KEY;
-  if (!key || !timingSafeEqual(digest(req.headers.get('x-admin-key') ?? ''), digest(key))) fail(401, 'Wrong admin key.');
+  if (!key || !timingSafeEqual(digest(req.headers.get('x-admin-key') ?? ''), digest(key)))
+    fail(401, 'Wrong admin key.');
 }
 
 function keyOrNull(v: unknown) {
@@ -109,7 +133,10 @@ function parseKey(v: unknown, what: string) {
 }
 
 function cleanField(v: unknown, what: string) {
-  const s = String(v ?? '').replace(/[\u0000-\u001f]/g, '').trim();
+  const s = String(v ?? '')
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: removing control characters is the purpose
+    .replace(/[\u0000-\u001f]/g, '')
+    .trim();
   if (!s || s.length > 32) fail(400, `Enter a ${what} (1 to 32 characters).`);
   return s;
 }
@@ -131,26 +158,28 @@ export async function cachedBike(mintStr: string): Promise<Bike> {
   const running = store.inflight.get(key);
   if (running) return running;
 
-  const read: Promise<Bike> = getBike(connection(), mint, registry().publicKey).then(
-    (bike) => {
-      // invalidate() drops the in-flight entry, so a read that started before a tx landed can't write old state back.
-      if (store.inflight.get(key) === read) {
-        const now = Date.now();
-        sweep(store.cache, (e) => now - e.at > 600_000);
-        store.cache.set(key, { at: now, bike });
-      }
-      return bike;
-    },
-    (e) => {
-      // Bridge short RPC hiccups only; older data must fail closed rather than show an outdated owner or status.
-      const last = store.cache.get(key);
-      if (!last || Date.now() - last.at > 60_000) throw e;
-      console.error(e);
-      return last.bike.exists ? { ...last.bike, stale: true } : last.bike;
-    },
-  ).finally(() => {
-    if (store.inflight.get(key) === read) store.inflight.delete(key);
-  });
+  const read: Promise<Bike> = getBike(connection(), mint, registry().publicKey)
+    .then(
+      (bike) => {
+        // invalidate() drops the in-flight entry, so a read that started before a tx landed can't write old state back.
+        if (store.inflight.get(key) === read) {
+          const now = Date.now();
+          sweep(store.cache, (e) => now - e.at > 600_000);
+          store.cache.set(key, { at: now, bike });
+        }
+        return bike;
+      },
+      (e) => {
+        // Bridge short RPC hiccups only; older data must fail closed rather than show an outdated owner or status.
+        const last = store.cache.get(key);
+        if (!last || Date.now() - last.at > 60_000) throw e;
+        console.error(e);
+        return last.bike.exists ? { ...last.bike, stale: true as const } : last.bike;
+      },
+    )
+    .finally(() => {
+      if (store.inflight.get(key) === read) store.inflight.delete(key);
+    });
   store.inflight.set(key, read);
   return read;
 }
@@ -168,7 +197,8 @@ const rentFor = (meta: TokenMetadata) =>
 export async function register(input: Record<string, unknown>) {
   const r = registry().publicKey;
   const { normalized, hash, mint } = await lookup(String(input.frame ?? ''), r);
-  if (normalized.length < 4 || normalized.length > 40) fail(400, 'Enter a valid frame number (at least 4 letters or digits).');
+  if (normalized.length < 4 || normalized.length > 40)
+    fail(400, 'Enter a valid frame number (at least 4 letters or digits).');
   const make = cleanField(input.make, 'make');
   const model = cleanField(input.model, 'model');
   const color = cleanField(input.color, 'color');
@@ -176,10 +206,18 @@ export async function register(input: Record<string, unknown>) {
   if (!PublicKey.isOnCurve(owner.toBytes())) fail(400, 'The owner must be a normal wallet address.');
 
   const meta: TokenMetadata = {
-    mint, updateAuthority: r, name: `BikeCheck ${make} ${model}`.slice(0, 32), symbol: SYMBOL, uri: '',
+    mint,
+    updateAuthority: r,
+    name: `BikeCheck ${make} ${model}`.slice(0, 32),
+    symbol: SYMBOL,
+    uri: '',
     additionalMetadata: [
-      ['frameHash', hash], ['make', make], ['model', model], ['color', color],
-      ['registeredAt', new Date().toISOString().slice(0, 10)], ['verifiedBy', SHOP_NAME],
+      ['frameHash', hash],
+      ['make', make],
+      ['model', model],
+      ['color', color],
+      ['registeredAt', new Date().toISOString().slice(0, 10)],
+      ['verifiedBy', SHOP_NAME],
     ],
   };
   const c = connection();
@@ -227,12 +265,25 @@ async function createTitle(meta: TokenMetadata, owner: PublicKey, hash: string, 
   // Transfer + allocate + assign instead of createAccountWithSeed, which fails if someone pre-funded the address.
   // Only the registry, as seed base, can sign allocate and assign, so a squatter can't take the address.
   tx.add(
-    SystemProgram.allocate({ accountPubkey: mint, basePubkey: r, seed, space: MINT_LEN, programId: TOKEN_2022_PROGRAM_ID }),
+    SystemProgram.allocate({
+      accountPubkey: mint,
+      basePubkey: r,
+      seed,
+      space: MINT_LEN,
+      programId: TOKEN_2022_PROGRAM_ID,
+    }),
     SystemProgram.assign({ accountPubkey: mint, basePubkey: r, seed, programId: TOKEN_2022_PROGRAM_ID }),
     createInitializeMetadataPointerInstruction(mint, r, mint, TOKEN_2022_PROGRAM_ID),
     createInitializeMintInstruction(mint, 0, r, r, TOKEN_2022_PROGRAM_ID),
     createInitializeInstruction({
-      programId: TOKEN_2022_PROGRAM_ID, metadata: mint, updateAuthority: r, mint, mintAuthority: r, name, symbol: SYMBOL, uri: '',
+      programId: TOKEN_2022_PROGRAM_ID,
+      metadata: mint,
+      updateAuthority: r,
+      mint,
+      mintAuthority: r,
+      name,
+      symbol: SYMBOL,
+      uri: '',
     }),
     createAssociatedTokenAccountIdempotentInstruction(r, ata, owner, mint, TOKEN_2022_PROGRAM_ID),
     createMintToInstruction(mint, ata, r, 1, [], TOKEN_2022_PROGRAM_ID),
@@ -252,14 +303,23 @@ async function writeFields(meta: TokenMetadata) {
       const topUp = (await rentFor(meta)) - (await c.getBalance(meta.mint, 'confirmed'));
       if (topUp > 0) tx.add(SystemProgram.transfer({ fromPubkey: r, toPubkey: meta.mint, lamports: topUp }));
       for (const [field, value] of meta.additionalMetadata) {
-        tx.add(createUpdateFieldInstruction({ programId: TOKEN_2022_PROGRAM_ID, metadata: meta.mint, updateAuthority: r, field, value }));
+        tx.add(
+          createUpdateFieldInstruction({
+            programId: TOKEN_2022_PROGRAM_ID,
+            metadata: meta.mint,
+            updateAuthority: r,
+            field,
+            value,
+          }),
+        );
       }
       tx.add(memo('bikecheck:register-meta'));
       await sendAndConfirmTransaction(c, tx, [registry()], { commitment: 'confirmed' });
       return;
     } catch (e) {
       console.error(e);
-      if (attempt >= 3) fail(502, 'The title was created but its details could not be saved. Submit the form again to finish.');
+      if (attempt >= 3)
+        fail(502, 'The title was created but its details could not be saved. Submit the form again to finish.');
       await sleep(1500);
       // The previous attempt may have landed even though confirming it failed.
       if (hasFrameHash(await metadataOf(c, meta.mint).catch(() => null))) return;
@@ -270,7 +330,8 @@ async function writeFields(meta: TokenMetadata) {
 async function loadTitleState(mintStr: unknown, owner: PublicKey, notOwner: string) {
   const mint = parseKey(mintStr, 'bike');
   const c = connection();
-  if (!(await genuine(mint, await metadataOf(c, mint), registry().publicKey))) fail(404, 'This bike is not registered.');
+  if (!(await genuine(mint, await metadataOf(c, mint), registry().publicKey)))
+    fail(404, 'This bike is not registered.');
   const holder = await getHolder(c, mint, owner);
   if (!holder) fail(403, notOwner);
   return { mint, ...holder };
@@ -295,7 +356,9 @@ async function prepare(ixs: TransactionInstruction[], mint: PublicKey) {
 // No single-use needed: the registry's signature is deterministic, so a replay is the same transaction and Solana drops it.
 const stamp = (tx: Transaction, payload: string) =>
   createHmac('sha256', digest(Buffer.concat([Buffer.from('bikecheck:ticket:'), registry().secretKey])))
-    .update(digest(tx.serializeMessage())).update(payload).digest('base64url');
+    .update(digest(tx.serializeMessage()))
+    .update(payload)
+    .digest('base64url');
 
 function readTicket(tx: Transaction, ticket: unknown): Ticket | null {
   const [payload, mac] = String(ticket ?? '').split('.');
@@ -316,13 +379,16 @@ export async function buildTransfer(body: Record<string, unknown>) {
   if (title.frozen) fail(409, 'This bike is reported stolen and can’t be transferred.');
   const r = registry().publicKey;
   const ata = getAssociatedTokenAddressSync(title.mint, to, false, TOKEN_2022_PROGRAM_ID);
-  return prepare([
-    createAssociatedTokenAccountIdempotentInstruction(r, ata, to, title.mint, TOKEN_2022_PROGRAM_ID),
-    createTransferCheckedInstruction(title.tokenAccount, title.mint, ata, from, 1, 0, [], TOKEN_2022_PROGRAM_ID),
-    // Return the emptied account's rent to the registry, or each transfer leaks the rent of the account it created.
-    createCloseAccountInstruction(title.tokenAccount, r, from, [], TOKEN_2022_PROGRAM_ID),
-    memo('bikecheck:transfer'),
-  ], title.mint);
+  return prepare(
+    [
+      createAssociatedTokenAccountIdempotentInstruction(r, ata, to, title.mint, TOKEN_2022_PROGRAM_ID),
+      createTransferCheckedInstruction(title.tokenAccount, title.mint, ata, from, 1, 0, [], TOKEN_2022_PROGRAM_ID),
+      // Return the emptied account's rent to the registry, or each transfer leaks the rent of the account it created.
+      createCloseAccountInstruction(title.tokenAccount, r, from, [], TOKEN_2022_PROGRAM_ID),
+      memo('bikecheck:transfer'),
+    ],
+    title.mint,
+  );
 }
 
 export async function buildStolen(body: Record<string, unknown>) {
@@ -333,10 +399,13 @@ export async function buildStolen(body: Record<string, unknown>) {
   if (!stolen && !title.frozen) fail(409, 'This bike is not reported stolen.');
   const r = registry().publicKey;
   const ix = stolen ? createFreezeAccountInstruction : createThawAccountInstruction;
-  return prepare([
-    memo(stolen ? 'bikecheck:stolen' : 'bikecheck:recovered', owner),
-    ix(title.tokenAccount, title.mint, r, [], TOKEN_2022_PROGRAM_ID),
-  ], title.mint);
+  return prepare(
+    [
+      memo(stolen ? 'bikecheck:stolen' : 'bikecheck:recovered', owner),
+      ix(title.tokenAccount, title.mint, r, [], TOKEN_2022_PROGRAM_ID),
+    ],
+    title.mint,
+  );
 }
 
 // Relays a message the registry built and pre-signed (proven by the ticket) once the wallet has signed it too.
@@ -378,7 +447,10 @@ export async function submit(body: Record<string, unknown>) {
 async function confirmOutcome(signature: string, p: Ticket) {
   const c = connection();
   try {
-    const { value } = await c.confirmTransaction({ signature, blockhash: p.blockhash, lastValidBlockHeight: p.lastValidBlockHeight }, 'confirmed');
+    const { value } = await c.confirmTransaction(
+      { signature, blockhash: p.blockhash, lastValidBlockHeight: p.lastValidBlockHeight },
+      'confirmed',
+    );
     return value.err ? 'failed' : 'ok';
   } catch (e) {
     console.error(e);
@@ -392,7 +464,10 @@ export function proofValid(mint: string, owner: string, sig: string, t: string) 
   const age = Date.now() / 1000 - Number(t);
   if (!(age >= -60 && age < 300)) return false;
   try {
-    const key = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: new PublicKey(owner).toBuffer().toString('base64url') }, format: 'jwk' });
+    const key = createPublicKey({
+      key: { kty: 'OKP', crv: 'Ed25519', x: new PublicKey(owner).toBuffer().toString('base64url') },
+      format: 'jwk',
+    });
     return verify(null, Buffer.from(`bikecheck:proof:${mint}:${t}`), key, Buffer.from(sig, 'base64url'));
   } catch {
     return false;

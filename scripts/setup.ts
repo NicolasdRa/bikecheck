@@ -1,5 +1,5 @@
-import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
+import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { Connection, Keypair, LAMPORTS_PER_SOL } from '@solana/web3.js';
 
 const KEYFILE = 'registry.json';
@@ -31,9 +31,13 @@ if (existsSync(ENVFILE)) {
 }
 
 const fromFile = existsSync(KEYFILE) ? keypairFrom(readFileSync(KEYFILE, 'utf8'), KEYFILE) : null;
-const fromEnv = old.REGISTRY_SECRET_KEY ? keypairFrom(old.REGISTRY_SECRET_KEY, `REGISTRY_SECRET_KEY in ${ENVFILE}`) : null;
+const fromEnv = old.REGISTRY_SECRET_KEY
+  ? keypairFrom(old.REGISTRY_SECRET_KEY, `REGISTRY_SECRET_KEY in ${ENVFILE}`)
+  : null;
 if (fromFile && fromEnv && !fromFile.publicKey.equals(fromEnv.publicKey)) {
-  console.error(`${KEYFILE} and REGISTRY_SECRET_KEY in ${ENVFILE} are different keys. Remove the wrong one and run again.`);
+  console.error(
+    `${KEYFILE} and REGISTRY_SECRET_KEY in ${ENVFILE} are different keys. Remove the wrong one and run again.`,
+  );
   process.exit(1);
 }
 const registry = fromFile ?? fromEnv ?? Keypair.generate();
@@ -47,7 +51,12 @@ const env = {
   REGISTRY_SECRET_KEY: JSON.stringify(Array.from(registry.secretKey)),
   ADMIN_KEY: old.ADMIN_KEY || randomBytes(18).toString('base64url'),
 };
-writePrivate(ENVFILE, Object.entries(env).map(([k, v]) => `${k}=${v}`).join('\n') + '\n');
+writePrivate(
+  ENVFILE,
+  `${Object.entries(env)
+    .map(([k, v]) => `${k}=${v}`)
+    .join('\n')}\n`,
+);
 
 console.log(`Registry public key: ${env.NEXT_PUBLIC_REGISTRY}`);
 console.log(`Wrote ${ENVFILE} (admin key is stored there). ${KEYFILE} is the key backup: copy both to the server.`);
@@ -62,6 +71,8 @@ try {
     console.log(`Airdrop OK. Balance: ${(await connection.getBalance(registry.publicKey)) / LAMPORTS_PER_SOL} SOL`);
   }
 } catch {
-  console.log(`Balance check or airdrop failed (RPC unreachable, or the devnet faucet is closed or rate-limited). Fund ${env.NEXT_PUBLIC_REGISTRY} at https://faucet.solana.com`);
+  console.log(
+    `Balance check or airdrop failed (RPC unreachable, or the devnet faucet is closed or rate-limited). Fund ${env.NEXT_PUBLIC_REGISTRY} at https://faucet.solana.com`,
+  );
 }
 console.log('Admin page: http://localhost:3000/shop');

@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { useEffect, useState } from 'react';
 
 // Built from window.location so the code points at whatever host is serving the page (Vercel, LAN, localhost).
 export default function QR({ path, caption }: { path: string; caption?: string }) {

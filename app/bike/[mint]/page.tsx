@@ -1,9 +1,9 @@
+import Icon, { ExternalLink } from '@/components/Icon';
 import QR from '@/components/QR';
 import Stamp from '@/components/Stamp';
-import Icon, { ExternalLink } from '@/components/Icon';
+import type { Bike } from '@/lib/bike';
 import { explorerAddress, explorerTx, short } from '@/lib/config';
 import { cachedBike, proofValid } from '@/lib/server';
-import type { Bike } from '@/lib/bike';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,12 +64,15 @@ export default async function BikePage({
         <DocHead mint={mint} />
         <div className="doc-status">
           <Stamp kind={bike.status} />
-          <p className="instruction" role="status">{INSTRUCTION[bike.status]}</p>
+          <p className="instruction" role="status">
+            {INSTRUCTION[bike.status]}
+          </p>
         </div>
 
         {bike.stale && (
           <p className="notice notice-warn">
-            <Icon name="alert" /> Solana is not answering right now. This is the state from up to a minute ago; seller proofs can’t be checked. Reload to try again.
+            <Icon name="alert" /> Solana is not answering right now. This is the state from up to a minute ago; seller
+            proofs can’t be checked. Reload to try again.
           </p>
         )}
         {proof !== null && (
@@ -85,19 +88,41 @@ export default async function BikePage({
         )}
 
         <div className="doc-body">
-          <h1 className="bike-name">{bike.make} {bike.model}</h1>
+          <h1 className="bike-name">
+            {bike.make} {bike.model}
+          </h1>
           <dl className="fields">
-            <div><dt>Color</dt><dd>{bike.color}</dd></div>
-            <div><dt>Registered</dt><dd className="num">{bike.registeredAt}</dd></div>
-            <div><dt>Verified by</dt><dd>{bike.verifiedBy}</dd></div>
-            <div><dt>Owners</dt><dd className="num">{bike.ownersCount}</dd></div>
+            <div>
+              <dt>Color</dt>
+              <dd>{bike.color}</dd>
+            </div>
+            <div>
+              <dt>Registered</dt>
+              <dd className="num">{bike.registeredAt}</dd>
+            </div>
+            <div>
+              <dt>Verified by</dt>
+              <dd>{bike.verifiedBy}</dd>
+            </div>
+            <div>
+              <dt>Owners</dt>
+              <dd className="num">{bike.ownersCount}</dd>
+            </div>
             <div>
               <dt>Current owner</dt>
-              <dd className="mono">{bike.owner ? <ExternalLink href={explorerAddress(bike.owner)}>{short(bike.owner)}</ExternalLink> : 'unknown'}</dd>
+              <dd className="mono">
+                {bike.owner ? (
+                  <ExternalLink href={explorerAddress(bike.owner)}>{short(bike.owner)}</ExternalLink>
+                ) : (
+                  'unknown'
+                )}
+              </dd>
             </div>
             <div>
               <dt>Title</dt>
-              <dd className="mono"><ExternalLink href={explorerAddress(mint)}>{short(mint)}</ExternalLink></dd>
+              <dd className="mono">
+                <ExternalLink href={explorerAddress(mint)}>{short(mint)}</ExternalLink>
+              </dd>
             </div>
           </dl>
         </div>
@@ -108,7 +133,13 @@ export default async function BikePage({
             {bike.history.map((h) => (
               <li key={h.sig} className={`ev ev-${h.kind}`}>
                 <time className="num">
-                  {h.time ? new Date(h.time * 1000).toLocaleString('en-GB', { timeZone: 'Europe/Berlin', dateStyle: 'medium', timeStyle: 'short' }) : 'Unknown time'}
+                  {h.time
+                    ? new Date(h.time * 1000).toLocaleString('en-GB', {
+                        timeZone: 'Europe/Berlin',
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })
+                    : 'Unknown time'}
                 </time>
                 <span className="ev-label">{h.label}</span>
                 <ExternalLink href={explorerTx(h.sig)}>Explorer</ExternalLink>

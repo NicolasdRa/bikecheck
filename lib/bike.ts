@@ -1,6 +1,12 @@
-import { Connection, PublicKey, type ParsedTransactionWithMeta, type TokenBalance } from '@solana/web3.js';
-import { TOKEN_2022_PROGRAM_ID, TokenError, getAccount, getAssociatedTokenAddressSync, getTokenMetadata } from '@solana/spl-token';
+import {
+  getAccount,
+  getAssociatedTokenAddressSync,
+  getTokenMetadata,
+  TOKEN_2022_PROGRAM_ID,
+  TokenError,
+} from '@solana/spl-token';
 import type { TokenMetadata } from '@solana/spl-token-metadata';
+import { type Connection, type ParsedTransactionWithMeta, PublicKey, type TokenBalance } from '@solana/web3.js';
 import { MEMO_PROGRAM_ID, SYMBOL, short, sleep } from './config';
 import { seedFor } from './frame';
 
@@ -63,7 +69,9 @@ function changesTitle(tx: ParsedTransactionWithMeta, mint: string) {
     new Map((list ?? []).filter((b) => b.mint === mint).map((b) => [b.accountIndex, b.uiTokenAmount.amount]));
   const pre = amounts(tx.meta?.preTokenBalances);
   const post = amounts(tx.meta?.postTokenBalances);
-  const balanceChanged = [...new Set([...pre.keys(), ...post.keys()])].some((i) => (pre.get(i) ?? '0') !== (post.get(i) ?? '0'));
+  const balanceChanged = [...new Set([...pre.keys(), ...post.keys()])].some(
+    (i) => (pre.get(i) ?? '0') !== (post.get(i) ?? '0'),
+  );
   return balanceChanged || tx.transaction.message.accountKeys.some((k) => k.writable && k.pubkey.toBase58() === mint);
 }
 
@@ -72,9 +80,11 @@ const EDIT = 'bikecheck:edit:';
 function classify(memo: string | null, fromRegistry: boolean, newOwner: string | null) {
   // Memos are free text anyone can attach, so only trust ones in transactions the registry paid for.
   const m = (fromRegistry && memo) || '';
-  if (m.startsWith('bikecheck:register:')) return { kind: 'register', label: `Registered to ${newOwner ? short(newOwner) : '?'}` };
+  if (m.startsWith('bikecheck:register:'))
+    return { kind: 'register', label: `Registered to ${newOwner ? short(newOwner) : '?'}` };
   if (m === 'bikecheck:register-meta') return { kind: 'register-meta', label: 'Registration details written' };
-  if (m === 'bikecheck:transfer') return { kind: 'transfer', label: `Transferred to ${newOwner ? short(newOwner) : '?'}` };
+  if (m === 'bikecheck:transfer')
+    return { kind: 'transfer', label: `Transferred to ${newOwner ? short(newOwner) : '?'}` };
   if (m === 'bikecheck:stolen') return { kind: 'stolen', label: 'Reported stolen by owner' };
   if (m === 'bikecheck:recovered') return { kind: 'recovered', label: 'Reported recovered by owner' };
   if (m.startsWith(EDIT)) return { kind: 'edit', label: `Details changed: ${m.slice(EDIT.length)} (by registry)` };
@@ -105,14 +115,14 @@ async function parsedTransactions(connection: Connection, signatures: string[]) 
       got = got.concat(await connection.getParsedTransactions(batch, opts));
     }
     // Key by the transaction's own signature: JSON-RPC batch replies may come back in any order.
-    got.forEach((tx) => tx && txCache.set(tx.transaction.signatures[0], tx));
+    for (const tx of got) if (tx) txCache.set(tx.transaction.signatures[0], tx);
   }
   return signatures.map((s) => txCache.get(s) ?? null);
 }
 
 export async function getBike(connection: Connection, mint: PublicKey, registry: PublicKey): Promise<Bike> {
   const info = await connection.getAccountInfo(mint, 'confirmed');
-  if (!info || !info.owner.equals(TOKEN_2022_PROGRAM_ID)) return { exists: false };
+  if (!info?.owner.equals(TOKEN_2022_PROGRAM_ID)) return { exists: false };
   const meta = await metadataOf(connection, mint);
   if (!(await genuine(mint, meta, registry))) return { exists: false };
 
@@ -120,7 +130,10 @@ export async function getBike(connection: Connection, mint: PublicKey, registry:
   const sigs = await connection.getSignaturesForAddress(mint, undefined, 'confirmed');
   // Sort by slot ourselves: load-balanced RPCs can return recent, not-yet-finalized signatures out of order.
   const ok = sigs.filter((s) => !s.err).sort((a, b) => a.slot - b.slot);
-  const txs = await parsedTransactions(connection, ok.map((s) => s.signature));
+  const txs = await parsedTransactions(
+    connection,
+    ok.map((s) => s.signature),
+  );
 
   const mintStr = mint.toBase58();
   const history: HistoryEvent[] = [];
@@ -138,7 +151,11 @@ export async function getBike(connection: Connection, mint: PublicKey, registry:
     }
     const fromRegistry = tx.transaction.message.accountKeys[0].pubkey.equals(registry);
     if (!fromRegistry && !changesTitle(tx, mintStr)) return;
-    history.push({ sig: ok[i].signature, time: tx.blockTime ?? null, ...classify(memoOf(tx), fromRegistry, after?.owner ?? null) });
+    history.push({
+      sig: ok[i].signature,
+      time: tx.blockTime ?? null,
+      ...classify(memoOf(tx), fromRegistry, after?.owner ?? null),
+    });
   });
   // The last account that received the title is the only candidate; a burn or close leaves no holder.
   let holder = lastAccount ? await holderAt(connection, lastAccount) : null;
@@ -166,14 +183,21 @@ export async function getBike(connection: Connection, mint: PublicKey, registry:
 export type OwnedBike = { mint: string; name: string; stolen: boolean };
 
 export async function listBikes(connection: Connection, owner: PublicKey, registry: PublicKey): Promise<OwnedBike[]> {
-  const { value } = await connection.getParsedTokenAccountsByOwner(owner, { programId: TOKEN_2022_PROGRAM_ID }, 'confirmed');
-  const held = value.map((v) => v.account.data.parsed.info).filter((i) => i.tokenAmount.amount === '1' && i.tokenAmount.decimals === 0);
+  const { value } = await connection.getParsedTokenAccountsByOwner(
+    owner,
+    { programId: TOKEN_2022_PROGRAM_ID },
+    'confirmed',
+  );
+  const held = value
+    .map((v) => v.account.data.parsed.info)
+    .filter((i) => i.tokenAmount.amount === '1' && i.tokenAmount.decimals === 0);
   const bikes = await Promise.all(
     held.map(async (i) => {
       const mint = new PublicKey(i.mint);
       const meta = await metadataOf(connection, mint);
       // Symbol and update authority are a cheap prefilter; genuine() is the real check.
-      if (meta?.symbol !== SYMBOL || !meta.updateAuthority?.equals(registry) || !(await genuine(mint, meta, registry))) return null;
+      if (meta?.symbol !== SYMBOL || !meta.updateAuthority?.equals(registry) || !(await genuine(mint, meta, registry)))
+        return null;
       return { mint: i.mint as string, name: meta.name.replace(/^BikeCheck /, ''), stolen: i.state === 'frozen' };
     }),
   );

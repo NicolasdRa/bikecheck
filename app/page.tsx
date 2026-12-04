@@ -1,9 +1,9 @@
 'use client';
-import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import Stamp from '@/components/Stamp';
 import { REGISTRY_KEY } from '@/lib/config';
 import { lookup } from '@/lib/frame';
-import Stamp from '@/components/Stamp';
 
 export default function Home() {
   const router = useRouter();
@@ -35,7 +35,10 @@ export default function Home() {
           <input
             id="frame"
             value={frame}
-            onChange={(e) => { setFrame(e.target.value); setError(''); }}
+            onChange={(e) => {
+              setFrame(e.target.value);
+              setError('');
+            }}
             placeholder="e.g. WBK 1234 AB"
             autoCapitalize="characters"
             autoComplete="off"
@@ -43,11 +46,18 @@ export default function Home() {
             aria-describedby="frame-hint"
             aria-invalid={!!error}
           />
-          <button type="submit" className="primary" disabled={busy}>{busy ? 'Checking…' : 'Check'}</button>
+          <button type="submit" className="primary" disabled={busy}>
+            {busy ? 'Checking…' : 'Check'}
+          </button>
         </div>
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         <p id="frame-hint" className="hint">
-          The frame number is usually stamped under the bottom bracket. It never leaves your browser: only its hash is looked up.
+          The frame number is usually stamped under the bottom bracket. It never leaves your browser: only its hash is
+          looked up.
         </p>
       </form>
 
@@ -56,15 +66,21 @@ export default function Home() {
         <ul>
           <li>
             <Stamp kind="registered" small />
-            <p>A shop registered this bike. <strong>Only buy if the seller transfers the title to your wallet.</strong></p>
+            <p>
+              A shop registered this bike. <strong>Only buy if the seller transfers the title to your wallet.</strong>
+            </p>
           </li>
           <li>
             <Stamp kind="stolen" small />
-            <p>The owner reported it stolen and the title is frozen. <strong>Walk away.</strong></p>
+            <p>
+              The owner reported it stolen and the title is frozen. <strong>Walk away.</strong>
+            </p>
           </li>
           <li>
             <Stamp kind="none" small />
-            <p>No title exists for this frame number. <strong>Ask the seller for proof of ownership.</strong></p>
+            <p>
+              No title exists for this frame number. <strong>Ask the seller for proof of ownership.</strong>
+            </p>
           </li>
         </ul>
       </section>

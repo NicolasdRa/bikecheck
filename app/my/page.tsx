@@ -1,17 +1,21 @@
 'use client';
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { VersionedTransaction } from '@solana/web3.js';
 import { useConnection } from '@solana/wallet-adapter-react';
+import { VersionedTransaction } from '@solana/web3.js';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import Icon, { ExternalLink } from '@/components/Icon';
+import { EmailLogin, useAppWallet, WalletButton } from '@/components/Providers';
 import QR from '@/components/QR';
 import Stamp from '@/components/Stamp';
-import Icon, { ExternalLink } from '@/components/Icon';
-import { EmailLogin, WalletButton, useAppWallet } from '@/components/Providers';
-import { REGISTRY_KEY, explorerTx } from '@/lib/config';
-import { listBikes, type OwnedBike } from '@/lib/bike';
 import { postJson } from '@/lib/api';
+import { listBikes, type OwnedBike } from '@/lib/bike';
+import { explorerTx, REGISTRY_KEY } from '@/lib/config';
 
-const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 
 function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, sig: string) => void }) {
   const { publicKey, signTransaction, signMessage } = useAppWallet();
@@ -22,7 +26,9 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
   const [error, setError] = useState('');
   const [proof, setProof] = useState('');
 
-  useEffect(() => { if (bike.stolen) setProof(''); }, [bike.stolen]);
+  useEffect(() => {
+    if (bike.stolen) setProof('');
+  }, [bike.stolen]);
 
   // Server builds the tx (registry pays fees), the wallet signs, then the server co-signs and sends it.
   async function gasless(action: string, body: object, done: string) {
@@ -32,7 +38,9 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
     try {
       const { tx, ticket } = await postJson(`/api/tx/${action}`, body);
       // Versioned, not legacy: Phantom mobile serializes a legacy Transaction with signature checks before it signs, and fails.
-      const signed = await signTransaction(VersionedTransaction.deserialize(Uint8Array.from(atob(tx), (c) => c.charCodeAt(0))));
+      const signed = await signTransaction(
+        VersionedTransaction.deserialize(Uint8Array.from(atob(tx), (c) => c.charCodeAt(0))),
+      );
       const { signature, pending } = await postJson('/api/tx/submit', {
         tx: btoa(String.fromCharCode(...signed.serialize())),
         ticket,
@@ -66,42 +74,96 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
         <Stamp kind={bike.stolen ? 'stolen' : 'registered'} small />
       </div>
       {confirmStolen && !bike.stolen ? (
+        // biome-ignore lint/a11y/useSemanticElements: a fieldset brings its own border and legend layout
         <div className="confirm" role="group" aria-label="Confirm stolen report">
           <p>Report this bike stolen? Its title will be frozen until you report it recovered.</p>
           <div className="actions">
-            <button className="danger" disabled={busy} onClick={() => gasless('stolen', { mint: bike.mint, owner, stolen: true }, 'Reported stolen.')}>
+            <button
+              type="button"
+              className="danger"
+              disabled={busy}
+              onClick={() => gasless('stolen', { mint: bike.mint, owner, stolen: true }, 'Reported stolen.')}
+            >
               {busy ? 'Waiting for wallet…' : 'Yes, freeze title'}
             </button>
-            <button className="secondary" disabled={busy} onClick={() => setConfirmStolen(false)}>Cancel</button>
+            <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmStolen(false)}>
+              Cancel
+            </button>
           </div>
         </div>
       ) : (
-      <div className="actions">
-        <Link href={`/bike/${bike.mint}`} className="button secondary">View</Link>
-        {!bike.stolen && (
-          <button className="secondary" disabled={busy} aria-expanded={transferOpen} onClick={() => setTransferOpen(!transferOpen)}>Transfer</button>
-        )}
-        {bike.stolen ? (
-          <button className="primary" disabled={busy} onClick={() => gasless('stolen', { mint: bike.mint, owner, stolen: false }, 'Reported recovered.')}>
-            Report recovered
-          </button>
-        ) : (
-          // In-page confirm: browsers can silently suppress window.confirm, which made the button look dead.
-          <button className="danger" disabled={busy} onClick={() => { setTransferOpen(false); setConfirmStolen(true); }}>
-            Report stolen
-          </button>
-        )}
-        {!bike.stolen && <button className="secondary" disabled={busy} onClick={showProof}>Show proof</button>}
-      </div>
+        <div className="actions">
+          <Link href={`/bike/${bike.mint}`} className="button secondary">
+            View
+          </Link>
+          {!bike.stolen && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              aria-expanded={transferOpen}
+              onClick={() => setTransferOpen(!transferOpen)}
+            >
+              Transfer
+            </button>
+          )}
+          {bike.stolen ? (
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() => gasless('stolen', { mint: bike.mint, owner, stolen: false }, 'Reported recovered.')}
+            >
+              Report recovered
+            </button>
+          ) : (
+            // In-page confirm: browsers can silently suppress window.confirm, which made the button look dead.
+            <button
+              type="button"
+              className="danger"
+              disabled={busy}
+              onClick={() => {
+                setTransferOpen(false);
+                setConfirmStolen(true);
+              }}
+            >
+              Report stolen
+            </button>
+          )}
+          {!bike.stolen && (
+            <button type="button" className="secondary" disabled={busy} onClick={showProof}>
+              Show proof
+            </button>
+          )}
+        </div>
       )}
       {transferOpen && (
-        <form className="form transfer" onSubmit={(e) => { e.preventDefault(); gasless('transfer', { mint: bike.mint, from: owner, to: to.trim() }, 'Title transferred.'); }}>
-          <label>Buyer’s wallet address<input value={to} onChange={(e) => setTo(e.target.value)} autoComplete="off" required /></label>
-          <button type="submit" className="primary" disabled={busy}>{busy ? 'Waiting for wallet…' : 'Transfer title'}</button>
+        <form
+          className="form transfer"
+          onSubmit={(e) => {
+            e.preventDefault();
+            gasless('transfer', { mint: bike.mint, from: owner, to: to.trim() }, 'Title transferred.');
+          }}
+        >
+          <label>
+            Buyer’s wallet address
+            <input value={to} onChange={(e) => setTo(e.target.value)} autoComplete="off" required />
+          </label>
+          <button type="submit" className="primary" disabled={busy}>
+            {busy ? 'Waiting for wallet…' : 'Transfer title'}
+          </button>
         </form>
       )}
-      {busy && !transferOpen && !confirmStolen && <p className="hint" aria-live="polite">Waiting for wallet…</p>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {busy && !transferOpen && !confirmStolen && (
+        <p className="hint" aria-live="polite">
+          Waiting for wallet…
+        </p>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       {proof && <QR path={proof} caption="Buyer scans this within 5 minutes" />}
     </li>
   );
@@ -115,6 +177,7 @@ export default function MyBikes() {
   const [notice, setNotice] = useState<{ text: string; sig: string } | null>(null);
   const [reloads, setReloads] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reloads is the refetch trigger after an action
   useEffect(() => {
     if (!publicKey) return setBikes(null);
     if (!REGISTRY_KEY) return setError('The registry is not configured. Run npm run setup and rebuild.');
@@ -123,12 +186,19 @@ export default function MyBikes() {
     setError('');
     setBikes(null);
     listBikes(connection, publicKey, REGISTRY_KEY).then(
-      (list) => { if (!ignore) setBikes(list); },
-      () => { if (!ignore) setError('Could not load your bikes. Reload to try again.'); },
+      (list) => {
+        if (!ignore) setBikes(list);
+      },
+      () => {
+        if (!ignore) setError('Could not load your bikes. Reload to try again.');
+      },
     );
-    return () => { ignore = true; };
+    return () => {
+      ignore = true;
+    };
   }, [connection, publicKey, reloads]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a notice belongs to the wallet that caused it
   useEffect(() => setNotice(null), [publicKey]);
 
   if (!publicKey) {
@@ -153,10 +223,33 @@ export default function MyBikes() {
           <Icon name="check" /> {notice.text} <ExternalLink href={explorerTx(notice.sig)}>Explorer</ExternalLink>
         </p>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
-      {bikes === null && !error && <p className="hint" aria-live="polite">Loading…</p>}
-      {bikes?.length === 0 && <div className="empty"><p>No BikeCheck titles in this wallet yet.</p></div>}
-      <ul className="bikes">{bikes?.map((b) => <BikeCard key={b.mint} bike={b} onDone={(text, sig) => { setNotice({ text, sig }); setReloads((n) => n + 1); }} />)}</ul>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {bikes === null && !error && (
+        <p className="hint" aria-live="polite">
+          Loading…
+        </p>
+      )}
+      {bikes?.length === 0 && (
+        <div className="empty">
+          <p>No BikeCheck titles in this wallet yet.</p>
+        </div>
+      )}
+      <ul className="bikes">
+        {bikes?.map((b) => (
+          <BikeCard
+            key={b.mint}
+            bike={b}
+            onDone={(text, sig) => {
+              setNotice({ text, sig });
+              setReloads((n) => n + 1);
+            }}
+          />
+        ))}
+      </ul>
     </>
   );
 }

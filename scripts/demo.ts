@@ -2,9 +2,9 @@
 // --conditions=react-server (package.json) lets tsx import the `server-only` modules.
 import { createHash } from 'node:crypto';
 import { Keypair, LAMPORTS_PER_SOL, Transaction } from '@solana/web3.js';
-import { buildStolen, connection, register, registry, submit } from '../lib/server';
 import { getBike } from '../lib/bike';
 import { lookup } from '../lib/frame';
+import { buildStolen, connection, register, registry, submit } from '../lib/server';
 
 const registryKey = registry().publicKey;
 const appUrl = process.env.APP_URL ?? 'https://bike-checked.vercel.app';
@@ -12,9 +12,23 @@ const c = connection();
 
 // Derived from the registry secret, so a re-run gets the same owner and can finish a half-done setup.
 const ownerFor = (frame: string) =>
-  Keypair.fromSeed(createHash('sha256').update('bikecheck:demo-owner:').update(registry().secretKey).update(frame).digest());
+  Keypair.fromSeed(
+    createHash('sha256').update('bikecheck:demo-owner:').update(registry().secretKey).update(frame).digest(),
+  );
 
-async function demoBike({ frame, make, model, color, stolen }: { frame: string; make: string; model: string; color: string; stolen: boolean }) {
+async function demoBike({
+  frame,
+  make,
+  model,
+  color,
+  stolen,
+}: {
+  frame: string;
+  make: string;
+  model: string;
+  color: string;
+  stolen: boolean;
+}) {
   const owner = ownerFor(frame);
   const { mint } = await lookup(frame, registryKey);
   let bike = await getBike(c, mint, registryKey);
@@ -26,7 +40,10 @@ async function demoBike({ frame, make, model, color, stolen }: { frame: string; 
     const built = await buildStolen({ mint: mint.toBase58(), owner: owner.publicKey.toBase58(), stolen: true });
     const tx = Transaction.from(Buffer.from(built.tx, 'base64'));
     tx.partialSign(owner);
-    const result = await submit({ tx: tx.serialize({ requireAllSignatures: false }).toString('base64'), ticket: built.ticket });
+    const result = await submit({
+      tx: tx.serialize({ requireAllSignatures: false }).toString('base64'),
+      ticket: built.ticket,
+    });
     if (result instanceof Response) console.log(`  freeze sent but not confirmed yet; run again to check`);
     bike = await getBike(c, mint, registryKey);
   }

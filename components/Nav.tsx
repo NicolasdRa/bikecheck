@@ -15,7 +15,11 @@ export default function Nav() {
       {LINKS.map(([href, label]) => {
         // Bike pages are results of the Check flow.
         const current = href === '/' ? path === '/' || path.startsWith('/bike') : path.startsWith(href);
-        return <Link key={href} href={href} aria-current={current ? 'page' : undefined}>{label}</Link>;
+        return (
+          <Link key={href} href={href} aria-current={current ? 'page' : undefined}>
+            {label}
+          </Link>
+        );
       })}
     </nav>
   );

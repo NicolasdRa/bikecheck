@@ -1,5 +1,5 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { Keypair } from '@solana/web3.js';
 import { lookup } from './frame';
 
