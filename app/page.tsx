@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import Stamp from '@/components/Stamp';
 import { REGISTRY_KEY } from '@/lib/config';
-import { lookup } from '@/lib/frame';
+import { FRAME_RULE, frameTitle, isValidFrame } from '@/lib/frame';
 
 export default function Home() {
   const router = useRouter();
@@ -16,8 +16,8 @@ export default function Home() {
     if (!REGISTRY_KEY) return setError('The registry is not configured. Run npm run setup and rebuild.');
     if (!globalThis.crypto?.subtle) return setError('Open this page over HTTPS.');
     try {
-      const { normalized, mint } = await lookup(frame, REGISTRY_KEY);
-      if (normalized.length < 4) return setError('Enter at least 4 letters or digits.');
+      const { normalized, mint } = await frameTitle(frame, REGISTRY_KEY);
+      if (!isValidFrame(normalized)) return setError(FRAME_RULE);
       startTransition(() => router.push(`/bike/${mint.toBase58()}`));
     } catch {
       setError('Could not check this frame number. Please try again.');

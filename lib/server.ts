@@ -47,7 +47,7 @@ import {
   SYMBOL,
   sleep,
 } from './config';
-import { lookup, seedFor } from './frame';
+import { FRAME_RULE, frameTitle, isValidFrame, seedFor } from './frame';
 
 type Ticket = { mint: string; blockhash: string; lastValidBlockHeight: number; expires: number };
 type Store = {
@@ -220,9 +220,8 @@ const rentFor = (meta: TokenMetadata) =>
 
 export async function register(input: Record<string, unknown>) {
   const r = registry().publicKey;
-  const { normalized, hash, mint } = await lookup(String(input.frame ?? ''), r);
-  if (normalized.length < 4 || normalized.length > 40)
-    fail(400, 'Enter a valid frame number (at least 4 letters or digits).');
+  const { normalized, hash, mint } = await frameTitle(String(input.frame ?? ''), r);
+  if (!isValidFrame(normalized)) fail(400, FRAME_RULE);
   const make = cleanField(input.make, 'make');
   const model = cleanField(input.model, 'model');
   const color = cleanField(input.color, 'color');

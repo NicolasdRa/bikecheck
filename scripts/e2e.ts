@@ -5,7 +5,7 @@ import { getAssociatedTokenAddressSync, TOKEN_2022_PROGRAM_ID } from '@solana/sp
 import { Keypair, LAMPORTS_PER_SOL, SystemProgram, sendAndConfirmTransaction, Transaction } from '@solana/web3.js';
 import { type Bike, getBike } from '../lib/bike';
 import { sleep } from '../lib/config';
-import { lookup } from '../lib/frame';
+import { frameTitle } from '../lib/frame';
 import { buildStolen, buildTransfer, connection, register, registry, submit } from '../lib/server';
 
 let failed = 0;
@@ -48,7 +48,7 @@ if (balance < 0.05 * LAMPORTS_PER_SOL) {
 }
 
 const frame = `E2E-${Date.now().toString(36).toUpperCase()}`;
-const { mint } = await lookup(frame, reg);
+const { mint } = await frameTitle(frame, reg);
 const mintStr = mint.toBase58();
 console.log(`frame ${frame} -> mint ${mintStr}`);
 
@@ -92,12 +92,12 @@ check('5b transfer bob->alice refused while stolen', refused?.status === 409, re
 await signAndSubmit(await buildStolen({ mint: mintStr, owner: bobAddr, stolen: false }), bob);
 const recovered = await expectBike('6 bob reports recovered: status registered', (b) => b.status === 'registered');
 
-const unknown = await getBike(c, (await lookup(`NOPE${Date.now()}`, reg)).mint, reg);
+const unknown = await getBike(c, (await frameTitle(`NOPE${Date.now()}`, reg)).mint, reg);
 check('7 unknown frame: not registered', !unknown.exists);
 
 // Squatting: SOL sent to a frame's address before registration must not block it.
 const squatFrame = `${frame}-SQ`;
-const squatMint = (await lookup(squatFrame, reg)).mint;
+const squatMint = (await frameTitle(squatFrame, reg)).mint;
 await sendAndConfirmTransaction(
   c,
   new Transaction().add(

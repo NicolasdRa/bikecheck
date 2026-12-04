@@ -161,7 +161,7 @@ export async function getBike(connection: Connection, mint: PublicKey, registry:
   });
   // The last account that received the title is the only candidate; a burn or close leaves no holder.
   let holder = lastAccount ? await holderAt(connection, lastAccount) : null;
-  // A full page can hide the latest transfer behind spam; only then pay for the rate-limited lookup.
+  // A full page can hide the latest transfer behind spam; only then pay for the rate-limited frameTitle.
   if (!holder && sigs.length >= 1000) {
     const top = (await connection.getTokenLargestAccounts(mint, 'confirmed')).value.find((a) => a.amount === '1');
     if (top) holder = await holderAt(connection, top.address);

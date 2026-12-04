@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { Keypair, LAMPORTS_PER_SOL, Transaction } from '@solana/web3.js';
 import { getBike } from '../lib/bike';
-import { lookup } from '../lib/frame';
+import { frameTitle } from '../lib/frame';
 import { buildStolen, connection, register, registry, submit } from '../lib/server';
 
 const registryKey = registry().publicKey;
@@ -30,7 +30,7 @@ async function demoBike({
   stolen: boolean;
 }) {
   const owner = ownerFor(frame);
-  const { mint } = await lookup(frame, registryKey);
+  const { mint } = await frameTitle(frame, registryKey);
   let bike = await getBike(c, mint, registryKey);
   if (!bike.exists) {
     await register({ frame, make, model, color, owner: owner.publicKey.toBase58() });
