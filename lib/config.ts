@@ -13,6 +13,17 @@ export const REGISTRY_KEY = (() => {
 export const MEMO_PROGRAM_ID = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
 export const SYMBOL = 'BIKECHECK';
 
+// Memo text that labels a title's history events. Written by lib/server.ts, read back by classify() in lib/bike.ts.
+export const MEMO = {
+  register: 'bikecheck:register:',
+  registerMeta: 'bikecheck:register-meta',
+  transfer: 'bikecheck:transfer',
+  stolen: 'bikecheck:stolen',
+  recovered: 'bikecheck:recovered',
+  // Not written yet: reserved for metadata edits by the registry (PRD §7.5).
+  edit: 'bikecheck:edit:',
+} as const;
+
 // Seller proof: the owner signs this message, and the bike page accepts it for PROOF_TTL_S seconds.
 export const PROOF_TTL_S = 300;
 export const proofMessage = (mint: string, t: number | string) => `bikecheck:proof:${mint}:${t}`;

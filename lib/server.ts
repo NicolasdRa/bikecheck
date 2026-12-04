@@ -37,6 +37,7 @@ import {
 } from '@solana/web3.js';
 import { type Bike, genuine, getBike, getHolder, hasDetails, metadataOf } from './bike';
 import {
+  MEMO,
   MEMO_PROGRAM_ID,
   PROOF_TTL_S,
   PUBLIC_RPC_URL,
@@ -309,7 +310,7 @@ async function createTitle(meta: TokenMetadata, owner: PublicKey, hash: string, 
     createAssociatedTokenAccountIdempotentInstruction(r, ata, owner, mint, TOKEN_2022_PROGRAM_ID),
     createMintToInstruction(mint, ata, r, 1, [], TOKEN_2022_PROGRAM_ID),
     createSetAuthorityInstruction(mint, r, AuthorityType.MintTokens, null, [], TOKEN_2022_PROGRAM_ID),
-    memo(`bikecheck:register:${hash}`),
+    memo(`${MEMO.register}${hash}`),
   );
   await sendAndConfirmTransaction(connection(), tx, [registry()], { commitment: 'confirmed' });
 }
@@ -335,7 +336,7 @@ async function writeFields(meta: TokenMetadata) {
           }),
         );
       }
-      tx.add(memo('bikecheck:register-meta'));
+      tx.add(memo(MEMO.registerMeta));
       await sendAndConfirmTransaction(c, tx, [registry()], { commitment: 'confirmed' });
       return;
     } catch (e) {
@@ -407,7 +408,7 @@ export async function buildTransfer(body: Record<string, unknown>) {
       createTransferCheckedInstruction(title.tokenAccount, title.mint, ata, from, 1, 0, [], TOKEN_2022_PROGRAM_ID),
       // Return the emptied account's rent to the registry, or each transfer leaks the rent of the account it created.
       createCloseAccountInstruction(title.tokenAccount, r, from, [], TOKEN_2022_PROGRAM_ID),
-      memo('bikecheck:transfer'),
+      memo(MEMO.transfer),
     ],
     title.mint,
   );
@@ -423,7 +424,7 @@ export async function buildStolen(body: Record<string, unknown>) {
   const ix = stolen ? createFreezeAccountInstruction : createThawAccountInstruction;
   return prepare(
     [
-      memo(stolen ? 'bikecheck:stolen' : 'bikecheck:recovered', owner),
+      memo(stolen ? MEMO.stolen : MEMO.recovered, owner),
       ix(title.tokenAccount, title.mint, r, [], TOKEN_2022_PROGRAM_ID),
     ],
     title.mint,

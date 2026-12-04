@@ -7,7 +7,7 @@ import {
 } from '@solana/spl-token';
 import type { TokenMetadata } from '@solana/spl-token-metadata';
 import { type Connection, type ParsedTransactionWithMeta, PublicKey, type TokenBalance } from '@solana/web3.js';
-import { MEMO_PROGRAM_ID, SYMBOL, short, sleep } from './config';
+import { MEMO, MEMO_PROGRAM_ID, SYMBOL, short, sleep } from './config';
 import { seedFor } from './frame';
 
 export type HistoryEvent = { sig: string; time: number | null; kind: string; label: string };
@@ -76,19 +76,17 @@ function changesTitle(tx: ParsedTransactionWithMeta, mint: string) {
   return balanceChanged || tx.transaction.message.accountKeys.some((k) => k.writable && k.pubkey.toBase58() === mint);
 }
 
-const EDIT = 'bikecheck:edit:';
-
 function classify(memo: string | null, fromRegistry: boolean, newOwner: string | null) {
   // Memos are free text anyone can attach, so only trust ones in transactions the registry paid for.
   const m = (fromRegistry && memo) || '';
-  if (m.startsWith('bikecheck:register:'))
+  if (m.startsWith(MEMO.register))
     return { kind: 'register', label: `Registered to ${newOwner ? short(newOwner) : '?'}` };
-  if (m === 'bikecheck:register-meta') return { kind: 'register-meta', label: 'Registration details written' };
-  if (m === 'bikecheck:transfer')
-    return { kind: 'transfer', label: `Transferred to ${newOwner ? short(newOwner) : '?'}` };
-  if (m === 'bikecheck:stolen') return { kind: 'stolen', label: 'Reported stolen by owner' };
-  if (m === 'bikecheck:recovered') return { kind: 'recovered', label: 'Reported recovered by owner' };
-  if (m.startsWith(EDIT)) return { kind: 'edit', label: `Details changed: ${m.slice(EDIT.length)} (by registry)` };
+  if (m === MEMO.registerMeta) return { kind: 'register-meta', label: 'Registration details written' };
+  if (m === MEMO.transfer) return { kind: 'transfer', label: `Transferred to ${newOwner ? short(newOwner) : '?'}` };
+  if (m === MEMO.stolen) return { kind: 'stolen', label: 'Reported stolen by owner' };
+  if (m === MEMO.recovered) return { kind: 'recovered', label: 'Reported recovered by owner' };
+  if (m.startsWith(MEMO.edit))
+    return { kind: 'edit', label: `Details changed: ${m.slice(MEMO.edit.length)} (by registry)` };
   return { kind: 'unrecognized', label: 'Unrecognized change' };
 }
 
