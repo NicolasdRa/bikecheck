@@ -44,7 +44,7 @@ async function demoBike({
       tx: tx.serialize({ requireAllSignatures: false }).toString('base64'),
       ticket: built.ticket,
     });
-    if (result instanceof Response) console.log(`  freeze sent but not confirmed yet; run again to check`);
+    if ('pending' in result) console.log(`  freeze sent but not confirmed yet; run again to check`);
     bike = await getBike(c, mint, registryKey);
   }
   const status = bike.exists ? bike.status : 'NOT REGISTERED';

@@ -477,8 +477,7 @@ export async function submit(body: Record<string, unknown>) {
 
   const outcome = await confirmOutcome(signature, p).finally(() => invalidate(p.mint));
   if (outcome === 'failed') fail(400, 'The transaction failed on Solana.');
-  if (outcome === 'pending') return Response.json({ signature, pending: true }, { status: 202 });
-  return { signature };
+  return outcome === 'pending' ? { signature, pending: true as const } : { signature };
 }
 
 async function confirmOutcome(signature: string, p: Ticket) {

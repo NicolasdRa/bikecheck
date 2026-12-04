@@ -132,7 +132,10 @@ check('submit without owner signature refused', unsigned?.status === 400, unsign
 const tampered = await error(async () => {
   const built = await buildTransfer({ mint: mintStr, from: bobAddr, to: aliceAddr });
   const tx = parse(built.tx);
-  tx.instructions[3].data = Buffer.from('bikecheck:tampered');
+  // The last instruction is the memo; changing any byte of the message must void the ticket.
+  const memoIx = tx.instructions.at(-1);
+  if (!memoIx) throw new Error('The built transaction has no instructions.');
+  memoIx.data = Buffer.from('bikecheck:tampered');
   tx.partialSign(bob);
   return submit({ tx: toB64(tx), ticket: built.ticket });
 });
