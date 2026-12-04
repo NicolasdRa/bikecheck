@@ -11,3 +11,7 @@ registry.json
 .impeccable/review/
 pnpm-lock.yaml
 pnpm-workspace.yaml
+
+
+#Ignore vscode AI rules
+.github/instructions/codacy.instructions.md
