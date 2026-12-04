@@ -35,8 +35,11 @@ export const metadataOf = (connection: Connection, mint: PublicKey) =>
     throw e;
   });
 
+export const metaField = (meta: TokenMetadata | null, key: string) =>
+  meta?.additionalMetadata.find(([k]) => k === key)?.[1];
+
 // verifiedBy is the last field the registration writes, so its presence means the details landed.
-export const hasDetails = (meta: TokenMetadata | null) => !!meta?.additionalMetadata.some(([k]) => k === 'verifiedBy');
+export const hasDetails = (meta: TokenMetadata | null) => metaField(meta, 'verifiedBy') !== undefined;
 
 async function holderAt(connection: Connection, tokenAccount: PublicKey) {
   try {
@@ -93,7 +96,7 @@ function classify(memo: string | null, fromRegistry: boolean, newOwner: string |
 // Anyone can create a mint that copies our metadata, but only the registry can create an account at
 // createWithSeed(registry, frameHash), so this check is what makes a title shop-verified.
 export async function isGenuineTitle(mint: PublicKey, meta: TokenMetadata | null, registry: PublicKey) {
-  const hash = meta?.additionalMetadata.find(([k]) => k === 'frameHash')?.[1];
+  const hash = metaField(meta, 'frameHash');
   return !!hash && (await PublicKey.createWithSeed(registry, seedFor(hash), TOKEN_2022_PROGRAM_ID)).equals(mint);
 }
 
@@ -164,7 +167,7 @@ export async function getBike(connection: Connection, mint: PublicKey, registry:
     if (top) holder = await holderAt(connection, top.address);
   }
 
-  const field = (k: string) => meta?.additionalMetadata.find(([key]) => key === k)?.[1] ?? '';
+  const field = (k: string) => metaField(meta, k) ?? '';
   return {
     exists: true,
     status: !holder ? 'no-holder' : holder.frozen ? 'stolen' : 'registered',
