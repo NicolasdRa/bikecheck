@@ -19,19 +19,14 @@ const b64url = (bytes: Uint8Array) =>
 
 function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, sig: string) => void }) {
   const { publicKey, signTransaction, signMessage } = useAppWallet();
-  const [transferOpen, setTransferOpen] = useState(false);
-  const [confirmStolen, setConfirmStolen] = useState(false);
+  const [mode, setMode] = useState<'idle' | 'transfer' | 'confirm-stolen'>('idle');
   const [to, setTo] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [proof, setProof] = useState('');
 
-  useEffect(() => {
-    if (bike.stolen) setProof('');
-  }, [bike.stolen]);
-
   // Server builds the tx (registry pays fees), the wallet signs, then the server co-signs and sends it.
-  async function gasless(action: string, body: object, done: string) {
+  async function gasless(action: 'transfer' | 'stolen', body: object, done: string) {
     if (!publicKey || !signTransaction) return setError('This wallet cannot sign transactions.');
     setBusy(true);
     setError('');
@@ -45,8 +40,8 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
         tx: btoa(String.fromCharCode(...signed.serialize())),
         ticket,
       });
-      setTransferOpen(false);
-      setConfirmStolen(false);
+      setMode('idle');
+      setProof('');
       onDone(pending ? 'Sent. It may take a moment, check Explorer.' : done, signature);
     } catch (e) {
       setError((e as Error).message || 'Something went wrong.');
@@ -73,7 +68,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
         <h2>{bike.name}</h2>
         <Stamp kind={bike.stolen ? 'stolen' : 'registered'} small />
       </div>
-      {confirmStolen && !bike.stolen ? (
+      {mode === 'confirm-stolen' && !bike.stolen ? (
         // biome-ignore lint/a11y/useSemanticElements: a fieldset brings its own border and legend layout
         <div className="confirm" role="group" aria-label="Confirm stolen report">
           <p>Report this bike stolen? Its title will be frozen until you report it recovered.</p>
@@ -86,7 +81,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
             >
               {busy ? 'Waiting for wallet…' : 'Yes, freeze title'}
             </button>
-            <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmStolen(false)}>
+            <button type="button" className="secondary" disabled={busy} onClick={() => setMode('idle')}>
               Cancel
             </button>
           </div>
@@ -101,8 +96,8 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
               type="button"
               className="secondary"
               disabled={busy}
-              aria-expanded={transferOpen}
-              onClick={() => setTransferOpen(!transferOpen)}
+              aria-expanded={mode === 'transfer'}
+              onClick={() => setMode(mode === 'transfer' ? 'idle' : 'transfer')}
             >
               Transfer
             </button>
@@ -118,15 +113,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
             </button>
           ) : (
             // In-page confirm: browsers can silently suppress window.confirm, which made the button look dead.
-            <button
-              type="button"
-              className="danger"
-              disabled={busy}
-              onClick={() => {
-                setTransferOpen(false);
-                setConfirmStolen(true);
-              }}
-            >
+            <button type="button" className="danger" disabled={busy} onClick={() => setMode('confirm-stolen')}>
               Report stolen
             </button>
           )}
@@ -137,7 +124,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
           )}
         </div>
       )}
-      {transferOpen && (
+      {mode === 'transfer' && !bike.stolen && (
         <form
           className="form transfer"
           onSubmit={(e) => {
@@ -154,7 +141,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
           </button>
         </form>
       )}
-      {busy && !transferOpen && !confirmStolen && (
+      {busy && mode === 'idle' && (
         <p className="hint" aria-live="polite">
           Waiting for wallet…
         </p>
@@ -164,7 +151,7 @@ function BikeCard({ bike, onDone }: { bike: OwnedBike; onDone: (text: string, si
           {error}
         </p>
       )}
-      {proof && <QR path={proof} caption={`Buyer scans this within ${PROOF_TTL_S / 60} minutes`} />}
+      {proof && !bike.stolen && <QR path={proof} caption={`Buyer scans this within ${PROOF_TTL_S / 60} minutes`} />}
     </li>
   );
 }
