@@ -67,7 +67,7 @@ Prepare 2–3 test wallets in advance (they need no SOL). Pre-register two demo 
 ```mermaid
 flowchart LR
   Buyer[Buyer browser] -- frame number hashed locally --> Bike["/bike/[mint]"]
-  Owner[Owner + Phantom] --> My["/my"]
+  Owner["Owner + Phantom or email login (Privy)"] --> My["/my"]
   Shop[Shop + admin key] --> ShopPage["/shop"]
   Bike --> API["Next.js API (one Node process)"]
   My -- "1 build tx" --> API

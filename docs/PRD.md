@@ -83,6 +83,42 @@ Photos and file uploads, self-registration by owners, user accounts or email, re
 - **Styling:** plain CSS, no UI framework needed.
 - **Install note:** if React 19 causes peer-dependency conflicts, install with `npm install --legacy-peer-deps`.
 
+### 6.1 Architecture (as built)
+
+```mermaid
+flowchart LR
+  subgraph DEV["User's device · browser"]
+    CHECK["/ and /bike/[mint]<br/>buyer checks a bike"]
+    MY["/my<br/>owner: transfer, stolen,<br/>recovered, seller proof"]
+    SHOP["/shop<br/>shop staff registers a bike"]
+    WALLET["Wallet<br/>Phantom, or Privy embedded<br/>wallet (email, passkey)"]
+  end
+
+  subgraph VC["Vercel · Next.js server, no database"]
+    API["API routes<br/>/api/bike, /api/register,<br/>/api/tx/..."]
+    REG["Registry keypair<br/>env secret: mints, freezes,<br/>pays every fee"]
+  end
+
+  PRIVY["Privy<br/>login, embedded wallet keys"]
+  SOL[("Solana devnet<br/>one Token-2022 title mint<br/>per bike, Memo events")]
+
+  CHECK -- "frame hash, read bike" --> API
+  SHOP -- "bike details + admin key" --> API
+  MY -- "1 ask for the transaction" --> API
+  MY -- "2 sign" --> WALLET
+  MY -- "3 signed transaction + ticket" --> API
+  WALLET -. "email login only" .-> PRIVY
+
+  API --> REG
+  API -- "status, owner, history" --> SOL
+  REG -- "co-signs and sends" --> SOL
+  MY -- "owned titles" --> SOL
+```
+
+- **The chain is the only store.** The title address is computed from the frame number (§7.2), so the server keeps no index and no user table.
+- **The registry key never leaves the server.** It signs only transactions the server built itself; the ticket in step 3 proves that (README, "Gasless signing order", which replaces the order in §7.6).
+- **The wallet is swappable.** Phantom and the Privy embedded wallet sign the same transactions; Privy is used only when `NEXT_PUBLIC_PRIVY_APP_ID` is set (§13.3, item 1).
+
 ## 7. Onchain design
 
 ### 7.1 Frame number → hash
