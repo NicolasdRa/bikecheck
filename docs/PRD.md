@@ -111,12 +111,12 @@ flowchart LR
 
   API --> REG
   API -- "status, owner, history" --> SOL
-  REG -- "co-signs and sends" --> SOL
+  REG -- "signs in step 1, sends in step 3" --> SOL
   MY -- "owned titles" --> SOL
 ```
 
 - **The chain is the only store.** The title address is computed from the frame number (§7.2), so the server keeps no index and no user table.
-- **The registry key never leaves the server.** It signs only transactions the server built itself; the ticket in step 3 proves that (README, "Gasless signing order", which replaces the order in §7.6).
+- **The registry key never leaves the server.** It signs a transaction in step 1, after every check has passed, so the build step is the only authorization gate. Step 3 is a relay: the ticket shows that the message is one the server built (README, "Gasless signing order").
 - **The wallet is swappable.** Phantom and the Privy embedded wallet sign the same transactions; Privy is used only when `NEXT_PUBLIC_PRIVY_APP_ID` is set (§13.3, item 1).
 
 ## 7. Onchain design
