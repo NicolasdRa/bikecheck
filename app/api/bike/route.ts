@@ -2,7 +2,7 @@ import { cachedBike, handle, rateLimit } from '@/lib/server';
 
 export async function GET(req: Request) {
   return handle(async () => {
-    rateLimit(req, 'read');
+    rateLimit(req.headers, 'read');
     return cachedBike(new URL(req.url).searchParams.get('mint') ?? '');
   });
 }

@@ -5,7 +5,7 @@ export const maxDuration = 60;
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
   return handle(async () => {
     const { action } = await params;
-    rateLimit(req, action === 'submit' ? 'read' : 'tx');
+    rateLimit(req.headers, action === 'submit' ? 'read' : 'tx');
     const body = await readBody(req);
     if (action === 'submit') return submit(body);
     if (action === 'transfer') return buildTransfer(body);

@@ -99,8 +99,8 @@ export async function handle(fn: () => Promise<unknown>) {
 const LIMITS = { tx: 30, read: 120 };
 
 // ponytail: per-process memory. Assumes only Caddy reaches the app (bound to 127.0.0.1), so the right-most XFF hop is real.
-export function rateLimit(req: Request, kind: keyof typeof LIMITS) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || req.headers.get('x-real-ip') || 'local';
+export function rateLimit(headers: Headers, kind: keyof typeof LIMITS) {
+  const ip = headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || headers.get('x-real-ip') || 'local';
   const key = `${kind}:${ip}`;
   const now = Date.now();
   const hit = store.hits.get(key);

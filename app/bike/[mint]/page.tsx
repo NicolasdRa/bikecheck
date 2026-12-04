@@ -1,9 +1,10 @@
+import { headers } from 'next/headers';
 import Icon, { ExternalLink } from '@/components/Icon';
 import QR from '@/components/QR';
 import Stamp from '@/components/Stamp';
 import type { Bike } from '@/lib/bike';
 import { explorerAddress, explorerTx, short } from '@/lib/config';
-import { cachedBike, proofValid } from '@/lib/server';
+import { cachedBike, proofValid, rateLimit } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,11 +36,17 @@ export default async function BikePage({
   const { sig, t } = await searchParams;
   let bike: Bike;
   try {
+    // Same limit as /api/bike: this page does the same RPC work.
+    rateLimit(await headers(), 'read');
     bike = await cachedBike(mint);
-  } catch {
+  } catch (e) {
+    const limited = (e as { status?: number }).status === 429;
     return (
       <p className="notice notice-warn" role="alert">
-        <Icon name="alert" /> Could not reach Solana right now. Reload to try again.
+        <Icon name="alert" />{' '}
+        {limited
+          ? 'Too many requests. Please wait a minute.'
+          : 'Could not reach Solana right now. Reload to try again.'}
       </p>
     );
   }
