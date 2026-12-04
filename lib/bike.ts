@@ -122,14 +122,17 @@ async function parsedTransactions(connection: Connection, signatures: string[]) 
   return signatures.map((s) => txCache.get(s) ?? null);
 }
 
+// The most signatures one getSignaturesForAddress call returns.
+const SIG_PAGE = 1000;
+
 export async function getBike(connection: Connection, mint: PublicKey, registry: PublicKey): Promise<Bike> {
   const info = await connection.getAccountInfo(mint, 'confirmed');
   if (!info?.owner.equals(TOKEN_2022_PROGRAM_ID)) return { exists: false };
   const meta = await metadataOf(connection, mint);
   if (!(await isGenuineTitle(mint, meta, registry))) return { exists: false };
 
-  // ponytail: one page of 1000 signatures; paginate with `before` if a bike ever gets that busy.
-  const sigs = await connection.getSignaturesForAddress(mint, undefined, 'confirmed');
+  // ponytail: one page of signatures; paginate with `before` if a bike ever gets that busy.
+  const sigs = await connection.getSignaturesForAddress(mint, { limit: SIG_PAGE }, 'confirmed');
   // Sort by slot ourselves: load-balanced RPCs can return recent, not-yet-finalized signatures out of order.
   const ok = sigs.filter((s) => !s.err).sort((a, b) => a.slot - b.slot);
   const txs = await parsedTransactions(
@@ -142,8 +145,8 @@ export async function getBike(connection: Connection, mint: PublicKey, registry:
   let lastOwner: string | null = null;
   let lastAccount: PublicKey | null = null;
   let ownersCount = 0;
-  txs.forEach((tx, i) => {
-    if (!tx) return;
+  for (const tx of txs) {
+    if (!tx) continue;
     // Owner count comes from actual token balances, so a transfer without our memo still counts.
     const after = holderAfter(tx, mintStr);
     if (after) lastAccount = after.account;
@@ -152,17 +155,17 @@ export async function getBike(connection: Connection, mint: PublicKey, registry:
       lastOwner = after.owner;
     }
     const fromRegistry = tx.transaction.message.accountKeys[0].pubkey.equals(registry);
-    if (!fromRegistry && !changesTitle(tx, mintStr)) return;
+    if (!fromRegistry && !changesTitle(tx, mintStr)) continue;
     history.push({
-      sig: ok[i].signature,
+      sig: tx.transaction.signatures[0],
       time: tx.blockTime ?? null,
       ...classify(memoOf(tx), fromRegistry, after?.owner ?? null),
     });
-  });
+  }
   // The last account that received the title is the only candidate; a burn or close leaves no holder.
   let holder = lastAccount ? await holderAt(connection, lastAccount) : null;
   // A full page can hide the latest transfer behind spam; only then pay for the rate-limited frameTitle.
-  if (!holder && sigs.length >= 1000) {
+  if (!holder && sigs.length >= SIG_PAGE) {
     const top = (await connection.getTokenLargestAccounts(mint, 'confirmed')).value.find((a) => a.amount === '1');
     if (top) holder = await holderAt(connection, top.address);
   }
