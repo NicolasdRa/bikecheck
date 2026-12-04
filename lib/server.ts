@@ -36,7 +36,7 @@ import {
   TransactionInstruction,
 } from '@solana/web3.js';
 import { type Bike, genuine, getBike, getHolder, hasFrameHash, metadataOf } from './bike';
-import { MEMO_PROGRAM_ID, PUBLIC_RPC_URL, SHOP_NAME, SYMBOL, sleep } from './config';
+import { MEMO_PROGRAM_ID, PUBLIC_RPC_URL, REGISTRY_KEY, SHOP_NAME, SYMBOL, sleep } from './config';
 import { lookup, seedFor } from './frame';
 
 type Ticket = { mint: string; blockhash: string; lastValidBlockHeight: number; expires: number };
@@ -70,7 +70,11 @@ export function registry() {
       // No cause or snippet: the input is the secret key.
       throw new Error('REGISTRY_SECRET_KEY is missing or not valid JSON; run npm run setup');
     }
-    reg = Keypair.fromSecretKey(Uint8Array.from(secret));
+    const key = Keypair.fromSecretKey(Uint8Array.from(secret));
+    // The browser derives every title address from NEXT_PUBLIC_REGISTRY; a mismatch would make all bikes read as unregistered.
+    if (REGISTRY_KEY && !key.publicKey.equals(REGISTRY_KEY))
+      throw new Error('NEXT_PUBLIC_REGISTRY does not match REGISTRY_SECRET_KEY; run npm run setup and rebuild');
+    reg = key;
   }
   return reg;
 }
