@@ -244,28 +244,31 @@ export async function register(input: Record<string, unknown>) {
       ['verifiedBy', SHOP_NAME],
     ],
   };
-  const c = connection();
-  const existing = await c.getAccountInfo(mint, 'confirmed');
-  // Anyone can send SOL to the derived address; an empty system account there is still ours to set up.
-  const prefunded = !!existing?.owner.equals(SystemProgram.programId) && existing.data.length === 0;
-  if (existing && !prefunded) {
-    await assertResumable(existing, meta, owner);
-  } else {
-    try {
-      await createTitle(meta, owner, hash, existing?.lamports ?? 0);
-    } catch (e) {
-      // The first transaction may have landed even though confirming it failed.
-      const landed = await c.getAccountInfo(mint, 'confirmed').catch((lookupError) => {
-        console.error(e);
-        throw lookupError;
-      });
-      if (!landed || landed.owner.equals(SystemProgram.programId)) throw e;
-      await assertResumable(landed, meta, owner);
-    }
-  }
+  await createOrResume(meta, owner, hash);
   await writeFields(meta);
   invalidate(mint.toBase58());
   return { mint: mint.toBase58() };
+}
+
+// Creates the title, or accepts an existing one that an earlier, unfinished run of this same registration created.
+async function createOrResume(meta: TokenMetadata, owner: PublicKey, hash: string) {
+  const c = connection();
+  const existing = await c.getAccountInfo(meta.mint, 'confirmed');
+  // Anyone can send SOL to the derived address; an empty system account there is still ours to set up.
+  const prefunded = !!existing?.owner.equals(SystemProgram.programId) && existing.data.length === 0;
+  if (existing && !prefunded) return assertResumable(existing, meta, owner);
+  try {
+    await createTitle(meta, owner, hash, existing?.lamports ?? 0);
+  } catch (e) {
+    // The first transaction may have landed even though confirming it failed.
+    const landed = await c.getAccountInfo(meta.mint, 'confirmed').catch((lookupError) => {
+      // The lookup error is the one to report (the RPC is down); keep the original in the log.
+      console.error(e);
+      throw lookupError;
+    });
+    if (!landed || landed.owner.equals(SystemProgram.programId)) throw e;
+    await assertResumable(landed, meta, owner);
+  }
 }
 
 // A title without details means writeFields never landed; finish it, but only for the same owner and bike.
