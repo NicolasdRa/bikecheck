@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { Connection, Keypair, LAMPORTS_PER_SOL } from '@solana/web3.js';
+import { PUBLIC_RPC_URL } from '../lib/config';
 
 const KEYFILE = 'registry.json';
 const ENVFILE = '.env.local';
@@ -44,10 +45,11 @@ const registry = fromFile ?? fromEnv ?? Keypair.generate();
 if (!fromFile) writePrivate(KEYFILE, JSON.stringify(Array.from(registry.secretKey)));
 
 const env = {
-  NEXT_PUBLIC_RPC_URL: old.NEXT_PUBLIC_RPC_URL || 'https://api.devnet.solana.com',
+  // Empty means the default in lib/config.ts.
+  NEXT_PUBLIC_RPC_URL: old.NEXT_PUBLIC_RPC_URL ?? '',
   RPC_URL: old.RPC_URL ?? '',
   NEXT_PUBLIC_REGISTRY: registry.publicKey.toBase58(),
-  NEXT_PUBLIC_SHOP_NAME: old.NEXT_PUBLIC_SHOP_NAME || 'BikeCheck Demo Shop',
+  NEXT_PUBLIC_SHOP_NAME: old.NEXT_PUBLIC_SHOP_NAME ?? '',
   REGISTRY_SECRET_KEY: JSON.stringify(Array.from(registry.secretKey)),
   ADMIN_KEY: old.ADMIN_KEY || randomBytes(18).toString('base64url'),
 };
@@ -61,7 +63,7 @@ writePrivate(
 console.log(`Registry public key: ${env.NEXT_PUBLIC_REGISTRY}`);
 console.log(`Wrote ${ENVFILE} (admin key is stored there). ${KEYFILE} is the key backup: copy both to the server.`);
 
-const connection = new Connection(env.RPC_URL || env.NEXT_PUBLIC_RPC_URL, 'confirmed');
+const connection = new Connection(env.RPC_URL || env.NEXT_PUBLIC_RPC_URL || PUBLIC_RPC_URL, 'confirmed');
 try {
   const balance = await connection.getBalance(registry.publicKey);
   console.log(`Balance: ${balance / LAMPORTS_PER_SOL} SOL`);
