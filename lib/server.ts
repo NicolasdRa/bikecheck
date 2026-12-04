@@ -60,8 +60,18 @@ const shared = globalThis as { __bikecheck?: Store };
 shared.__bikecheck ??= { hits: new Map(), cache: new Map(), inflight: new Map() };
 const store = shared.__bikecheck;
 
+const RATE_WINDOW_MS = 60_000;
+// On Vercel another instance may still hold a pre-transaction entry, so a cached read is fresh only briefly.
+const FRESH_MS = 3_000;
+// How old a cached read may be when it bridges an RPC failure. Older data must fail closed.
+const STALE_OK_MS = 60_000;
+const CACHE_SWEEP_AGE_MS = 600_000;
+// A blockhash expires after roughly 60-90 s anyway.
+const TICKET_TTL_MS = 60_000;
+const SWEEP_ABOVE = 500;
+
 function sweep<V>(map: Map<string, V>, expired: (v: V) => boolean) {
-  if (map.size > 500) for (const [k, v] of map) if (expired(v)) map.delete(k);
+  if (map.size > SWEEP_ABOVE) for (const [k, v] of map) if (expired(v)) map.delete(k);
 }
 
 let conn: Connection | undefined;
@@ -117,7 +127,7 @@ export function rateLimit(headers: Headers, kind: keyof typeof LIMITS) {
   const hit = store.hits.get(key);
   if (!hit || hit.reset < now) {
     sweep(store.hits, (h) => h.reset < now);
-    store.hits.set(key, { count: 1, reset: now + 60_000 });
+    store.hits.set(key, { count: 1, reset: now + RATE_WINDOW_MS });
   } else if (++hit.count > LIMITS[kind]) fail(429, 'Too many requests. Please wait a minute.');
 }
 
@@ -168,8 +178,7 @@ export async function cachedBike(mintStr: string): Promise<Bike> {
   if (!mint) return { exists: false };
   const key = mint.toBase58();
   const hit = store.cache.get(key);
-  // 3 s: on Vercel another instance may still hold a pre-transaction entry, so keep its window short.
-  if (hit && Date.now() - hit.at < 3_000) return hit.bike;
+  if (hit && Date.now() - hit.at < FRESH_MS) return hit.bike;
   const running = store.inflight.get(key);
   if (running) return running;
 
@@ -179,7 +188,7 @@ export async function cachedBike(mintStr: string): Promise<Bike> {
         // invalidate() drops the in-flight entry, so a read that started before a tx landed can't write old state back.
         if (store.inflight.get(key) === read) {
           const now = Date.now();
-          sweep(store.cache, (e) => now - e.at > 600_000);
+          sweep(store.cache, (e) => now - e.at > CACHE_SWEEP_AGE_MS);
           store.cache.set(key, { at: now, bike });
         }
         return bike;
@@ -187,7 +196,7 @@ export async function cachedBike(mintStr: string): Promise<Bike> {
       (e) => {
         // Bridge short RPC hiccups only; older data must fail closed rather than show an outdated owner or status.
         const last = store.cache.get(key);
-        if (!last || Date.now() - last.at > 60_000) throw e;
+        if (!last || Date.now() - last.at > STALE_OK_MS) throw e;
         console.error(e);
         return last.bike.exists ? { ...last.bike, stale: true as const } : last.bike;
       },
@@ -364,8 +373,12 @@ async function loadTitleState(mintStr: unknown, owner: PublicKey, notOwner: stri
 async function presign(ixs: TransactionInstruction[], mint: PublicKey) {
   const { blockhash, lastValidBlockHeight } = await connection().getLatestBlockhash('confirmed');
   const tx = new Transaction({ feePayer: registry().publicKey, blockhash, lastValidBlockHeight }).add(...ixs);
-  // 60 s: a blockhash expires after roughly 60-90 s anyway.
-  const ticket: Ticket = { mint: mint.toBase58(), blockhash, lastValidBlockHeight, expires: Date.now() + 60_000 };
+  const ticket: Ticket = {
+    mint: mint.toBase58(),
+    blockhash,
+    lastValidBlockHeight,
+    expires: Date.now() + TICKET_TTL_MS,
+  };
   const payload = Buffer.from(JSON.stringify(ticket)).toString('base64url');
   // Phantom mobile refuses to sign while the fee payer signature is missing. Safe: any change to the message voids it.
   // So submit is only a relay: every authorization check belongs in the build* functions, before this signature.
