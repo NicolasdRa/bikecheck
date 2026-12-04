@@ -192,6 +192,7 @@ Before the demo, run `sudo -u bikecheck sh -c 'cd /opt/bikecheck/app && npm run 
 - **Lost wallet = stuck title.** Real version: the shop re-issues the title after an ID check.
 - **Cold start.** Almost no bike has a title today, so most checks show grey.
 - **Pre-funded mint address.** Anyone can send SOL to the address a frame number maps to before the shop registers it. Registration still works: it creates the title with transfer + `allocateWithSeed` + `assignWithSeed`, which only the registry can sign, and keeps the squatter's SOL in the title's rent.
+- **Titles moved outside the app into a non-standard token account.** The bike page still shows the right owner, but transfer and stolen reports look only at the owner's associated token account and refuse with "Only the current owner…". Wallets send to that account by default, so this is rare; the owner can move the title there and pay that one fee.
 - **Seller proof is replayable for 5 minutes.** Whoever has the proof link can show it until it expires. Only the title transfer is real proof.
 - **npm audit advisories** in the dependencies of `@solana/web3.js` v1 are accepted for this devnet demo.
 - **Wallet addresses are public.** Anyone who scans the sticker sees the owner's wallet address and history. Under GDPR a wallet address can be personal data; a real version needs a privacy review.
