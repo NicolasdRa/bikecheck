@@ -37,7 +37,7 @@ export default async function BikePage({
   let bike: Bike;
   try {
     // Same limit as /api/bike: this page does the same RPC work.
-    rateLimit(await headers(), 'read');
+    rateLimit(await headers(), 'light');
     bike = await cachedBike(mint);
   } catch (e) {
     const limited = (e as { status?: number }).status === 429;

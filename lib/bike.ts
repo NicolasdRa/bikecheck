@@ -92,7 +92,7 @@ function classify(memo: string | null, fromRegistry: boolean, newOwner: string |
 
 // Anyone can create a mint that copies our metadata, but only the registry can create an account at
 // createWithSeed(registry, frameHash), so this check is what makes a title shop-verified.
-export async function genuine(mint: PublicKey, meta: TokenMetadata | null, registry: PublicKey) {
+export async function isGenuineTitle(mint: PublicKey, meta: TokenMetadata | null, registry: PublicKey) {
   const hash = meta?.additionalMetadata.find(([k]) => k === 'frameHash')?.[1];
   return !!hash && (await PublicKey.createWithSeed(registry, seedFor(hash), TOKEN_2022_PROGRAM_ID)).equals(mint);
 }
@@ -123,7 +123,7 @@ export async function getBike(connection: Connection, mint: PublicKey, registry:
   const info = await connection.getAccountInfo(mint, 'confirmed');
   if (!info?.owner.equals(TOKEN_2022_PROGRAM_ID)) return { exists: false };
   const meta = await metadataOf(connection, mint);
-  if (!(await genuine(mint, meta, registry))) return { exists: false };
+  if (!(await isGenuineTitle(mint, meta, registry))) return { exists: false };
 
   // ponytail: one page of 1000 signatures; paginate with `before` if a bike ever gets that busy.
   const sigs = await connection.getSignaturesForAddress(mint, undefined, 'confirmed');
@@ -194,8 +194,12 @@ export async function listBikes(connection: Connection, owner: PublicKey, regist
     held.map(async (i) => {
       const mint = new PublicKey(i.mint);
       const meta = await metadataOf(connection, mint);
-      // Symbol and update authority are a cheap prefilter; genuine() is the real check.
-      if (meta?.symbol !== SYMBOL || !meta.updateAuthority?.equals(registry) || !(await genuine(mint, meta, registry)))
+      // Symbol and update authority are a cheap prefilter; isGenuineTitle() is the real check.
+      if (
+        meta?.symbol !== SYMBOL ||
+        !meta.updateAuthority?.equals(registry) ||
+        !(await isGenuineTitle(mint, meta, registry))
+      )
         return null;
       return { mint: i.mint as string, name: meta.name.replace(/^BikeCheck /, ''), stolen: i.state === 'frozen' };
     }),

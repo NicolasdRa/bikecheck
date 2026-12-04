@@ -35,7 +35,7 @@ import {
   Transaction,
   TransactionInstruction,
 } from '@solana/web3.js';
-import { type Bike, genuine, getBike, getHolder, hasDetails, metadataOf } from './bike';
+import { type Bike, getBike, getHolder, hasDetails, isGenuineTitle, metadataOf } from './bike';
 import {
   MEMO,
   MEMO_PROGRAM_ID,
@@ -106,7 +106,8 @@ export async function handle(fn: () => Promise<unknown>) {
 }
 
 // Per minute per IP. Generous because a venue NAT puts everyone behind one address.
-const LIMITS = { tx: 30, read: 120 };
+// tx: calls that make the registry build or pay for a transaction. light: reads and the submit relay.
+const LIMITS = { tx: 30, light: 120 };
 
 // ponytail: per-process memory. Assumes only Caddy reaches the app (bound to 127.0.0.1), so the right-most XFF hop is real.
 export function rateLimit(headers: Headers, kind: keyof typeof LIMITS) {
@@ -239,7 +240,7 @@ export async function register(input: Record<string, unknown>) {
   // Anyone can send SOL to the derived address; an empty system account there is still ours to set up.
   const prefunded = !!existing?.owner.equals(SystemProgram.programId) && existing.data.length === 0;
   if (existing && !prefunded) {
-    await checkResumable(existing, meta, owner);
+    await assertResumable(existing, meta, owner);
   } else {
     try {
       await createTitle(meta, owner, hash, existing?.lamports ?? 0);
@@ -250,7 +251,7 @@ export async function register(input: Record<string, unknown>) {
         throw lookupError;
       });
       if (!landed || landed.owner.equals(SystemProgram.programId)) throw e;
-      await checkResumable(landed, meta, owner);
+      await assertResumable(landed, meta, owner);
     }
   }
   await writeFields(meta);
@@ -259,7 +260,7 @@ export async function register(input: Record<string, unknown>) {
 }
 
 // A title without details means writeFields never landed; finish it, but only for the same owner and bike.
-async function checkResumable(info: AccountInfo<Buffer>, meta: TokenMetadata, owner: PublicKey) {
+async function assertResumable(info: AccountInfo<Buffer>, meta: TokenMetadata, owner: PublicKey) {
   if (!info.owner.equals(TOKEN_2022_PROGRAM_ID)) fail(409, BLOCKED);
   const c = connection();
   const [onchain, holder] = await Promise.all([metadataOf(c, meta.mint), getHolder(c, meta.mint, owner)]);
@@ -353,14 +354,14 @@ async function writeFields(meta: TokenMetadata) {
 async function loadTitleState(mintStr: unknown, owner: PublicKey, notOwner: string) {
   const mint = parseKey(mintStr, 'bike');
   const c = connection();
-  if (!(await genuine(mint, await metadataOf(c, mint), registry().publicKey)))
+  if (!(await isGenuineTitle(mint, await metadataOf(c, mint), registry().publicKey)))
     fail(404, 'This bike is not registered.');
   const holder = await getHolder(c, mint, owner);
   if (!holder) fail(403, notOwner);
   return { mint, ...holder };
 }
 
-async function prepare(ixs: TransactionInstruction[], mint: PublicKey) {
+async function presign(ixs: TransactionInstruction[], mint: PublicKey) {
   const { blockhash, lastValidBlockHeight } = await connection().getLatestBlockhash('confirmed');
   const tx = new Transaction({ feePayer: registry().publicKey, blockhash, lastValidBlockHeight }).add(...ixs);
   // 60 s: a blockhash expires after roughly 60-90 s anyway.
@@ -371,13 +372,13 @@ async function prepare(ixs: TransactionInstruction[], mint: PublicKey) {
   tx.partialSign(registry());
   return {
     tx: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
-    ticket: `${payload}.${stamp(tx, payload)}`,
+    ticket: `${payload}.${ticketMac(tx, payload)}`,
   };
 }
 
-// A stateless stamp instead of a server-side list, so any serverless instance can check it.
+// A stateless MAC instead of a server-side list, so any serverless instance can check it.
 // No single-use needed: the registry's signature is deterministic, so a replay is the same transaction and Solana drops it.
-const stamp = (tx: Transaction, payload: string) =>
+const ticketMac = (tx: Transaction, payload: string) =>
   createHmac('sha256', digest(Buffer.concat([Buffer.from('bikecheck:ticket:'), registry().secretKey])))
     .update(digest(tx.serializeMessage()))
     .update(payload)
@@ -386,7 +387,7 @@ const stamp = (tx: Transaction, payload: string) =>
 function readTicket(tx: Transaction, ticket: unknown): Ticket | null {
   const [payload, mac] = String(ticket ?? '').split('.');
   if (!payload || !mac) return null;
-  const expected = Buffer.from(stamp(tx, payload));
+  const expected = Buffer.from(ticketMac(tx, payload));
   const given = Buffer.from(mac);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   const t = JSON.parse(Buffer.from(payload, 'base64url').toString()) as Ticket;
@@ -402,7 +403,7 @@ export async function buildTransfer(body: Record<string, unknown>) {
   if (title.frozen) fail(409, 'This bike is reported stolen and can’t be transferred.');
   const r = registry().publicKey;
   const ata = getAssociatedTokenAddressSync(title.mint, to, false, TOKEN_2022_PROGRAM_ID);
-  return prepare(
+  return presign(
     [
       createAssociatedTokenAccountIdempotentInstruction(r, ata, to, title.mint, TOKEN_2022_PROGRAM_ID),
       createTransferCheckedInstruction(title.tokenAccount, title.mint, ata, from, 1, 0, [], TOKEN_2022_PROGRAM_ID),
@@ -422,7 +423,7 @@ export async function buildStolen(body: Record<string, unknown>) {
   if (!stolen && !title.frozen) fail(409, 'This bike is not reported stolen.');
   const r = registry().publicKey;
   const ix = stolen ? createFreezeAccountInstruction : createThawAccountInstruction;
-  return prepare(
+  return presign(
     [
       memo(stolen ? MEMO.stolen : MEMO.recovered, owner),
       ix(title.tokenAccount, title.mint, r, [], TOKEN_2022_PROGRAM_ID),
