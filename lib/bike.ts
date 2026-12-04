@@ -1,3 +1,5 @@
+// Chain reads shared by browser and server: listBikes runs in the browser (/my), getBike and its transaction cache
+// run on the server. Keep this module free of secrets and Node-only imports.
 import {
   getAccount,
   getAssociatedTokenAddressSync,
