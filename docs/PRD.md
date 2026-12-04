@@ -264,7 +264,7 @@ Prepare 2–3 funded test wallets in advance. The judges want the app shown live
 - **Gap before the theft report.** A thief can sell before the owner reports. The buyer rule ("seller must transfer the title") closes this gap; the stolen flag alone does not.
 - **Lost wallet = stuck title.** If an owner loses their wallet, the title cannot move. Real version: the shop re-issues the title after an ID check.
 - **Cold start.** Almost no bike has a title today, so most checks show grey. Adoption depends on shops registering bikes at sale.
-- **Wallet addresses are public.** Anyone who scans the sticker sees the owner's wallet address and history. Under GDPR a wallet address can be personal data; a real version needs a privacy review.
+- **Wallet addresses are public.** Anyone who scans the sticker sees the owner's wallet address and history. Under GDPR a wallet address can be personal data; a real version needs a privacy review (§13.4).
 
 **Prior art to name:** Collector Crypt tokenizes physical trading cards on Solana, but it locks the cards in a vault, so token and item cannot separate. A bike rides around. The frame number is the only link, and that is the weak point to state openly.
 
@@ -305,6 +305,49 @@ Rent is a deposit held by the account, not burned. The title mint keeps its rent
 **Not in the model:** no fees for buyers or owners, no token of our own, no advertising, no sale of data.
 
 **Open questions:** willingness to pay of Berlin bike shops (interviews needed), the EUR price point, who funds the registry before the first shops sign up (grant, §13 next steps), and the mainnet SOL price at launch.
+
+### 13.3 Next steps and monetisation path
+**Main risk in the model:** the shop pays, but the shop gets the least value. Buyers, insurers and bike leasing companies carry the theft risk. The money path follows the risk.
+
+**Blockers before real users (in order):**
+1. **Wallets without crypto.** Buyers and owners will not install Phantom. Add email or passkey login with an embedded wallet (for example Privy or Phantom embedded wallets). The wallet is created in the background.
+2. **Lost-wallet recovery.** The shop re-issues the title after an ID check, the old title is frozen, and the history shows the re-issue with its memo.
+3. **Two trust levels.** Keep "Shop-verified". Add "Owner-claimed" for bikes people already own, backed by a receipt or a police registration number. This grows the number of titled bikes without a shop sale and keeps the first-registration trust anchor visible.
+4. **Police report number for stolen reports.** Stops false or spiteful freezes.
+5. **Check link for sale ads.** The seller puts a link to the seller proof (§5 SHOULD) in the Kleinanzeigen ad. This brings buyers to BikeCheck at no cost.
+6. **Multi-shop registration** (§13.1), after items 1 to 3.
+7. **Privacy review before mainnet.** A public wallet address on a sticker can be personal data, and onchain data cannot be deleted. The fix is one address per bike, built together with item 1 (§13.4).
+
+**Monetisation phases:**
+
+| Phase | Who pays | What happens | Goal |
+|---|---|---|---|
+| 0. Now | Grant | Superteam grant pays the onchain costs | Run 12+ months with no income |
+| 1. Validate | Nobody | Interview 10 Berlin shops, free pilot with 2 to 3 shops | Test willingness to pay and the price point |
+| 2. Shops | The shop's customer | The shop sells the title as an add-on at sale (hypothesis: €5 to €10) and keeps part of it | The title becomes a margin for the shop, not a cost |
+| 3. Volume partners | Leasing companies, manufacturers | Company-bike lessors (for example JobRad, Bikeleasing) and manufacturers register bikes at handover or at the factory | Solves the cold start with thousands of bikes at once |
+| 4. Data partners | Insurers, marketplaces | Paid integration: theft-claim checks for insurers, a "checked" badge for marketplaces | Largest revenue line |
+
+**Why leasing first among partners:** the lessor legally owns the bike, loses money on every theft, and resells many bikes when leases end. It has both the problem and the budget.
+
+**What we sell, and what we don't:** title data is public onchain and free to read for anyone. We do not sell data. We sell the approved-shop network, the brand buyers recognise, and ready integrations (API, badge, claim checks) with support. The §13.2 rule stays: buyers and owners never pay.
+
+**First actions:** run the interviews (shops, one lessor, one insurer) to test every hypothesis in §13.2, and build the embedded-wallet login, since no real user can join without it.
+
+### 13.4 Roadmap: privacy (GDPR)
+The MVP writes no names onchain, only the owner's wallet address, the frame hash, make, model, color, date, shop name and the event history. A wallet address that can be linked to a person is still personal data, and every sale links it: the seller stands next to the buyer. The devnet demo holds test data only. Before real users:
+
+- **One address per bike.** The embedded wallet (§13.3, item 1) derives a new address from the owner's key for every title. A sticker scan then shows one bike, not the owner's other bikes or funds.
+- **Why the addresses stay unlinked.** The registry pays every fee (§7.6), so an owner's addresses never fund each other and share no onchain trace. Never send from one of an owner's addresses to another.
+- **The link to the person stays offchain.** Only the wallet service knows which addresses belong to which login. It keeps the list of an owner's addresses, so `/my` reads that list instead of one wallet.
+- **Erasure (Art. 17).** On request, the owner transfers or burns the title, then the account and its key are deleted. The addresses stay onchain but point to no one. Say this in the privacy notice: the history of the bike itself cannot be deleted.
+- **Nothing personal onchain, ever.** No names, emails, free text, receipts or police registration numbers in metadata or memos. Evidence for "Owner-claimed" titles and stolen reports (§13.3, items 3 and 4) stays offchain.
+- **Frame hash stays unkeyed.** A server secret in the hash would stop guessing, but then nobody could check a bike without our server (§3, point 1). Keep it and record the risk in the DPIA.
+- **Paperwork before mainnet.** Privacy notice shown at registration (Art. 13), a DPIA (Art. 35), a processor contract with the wallet service (Art. 28), joint-controller terms with shops (Art. 26), and a review by a privacy lawyer.
+
+**Open questions:** validators outside the EU (Chapter V transfers, no settled answer for public chains), the final EDPB blockchain guidelines (02/2025, draft at the time of writing), and whether the chosen wallet service supports several Solana addresses per user with user-only signing.
+
+**Not fixed by this:** the buyer still learns the seller's address for that one bike, and short frame numbers can still be guessed from the hash (§13).
 
 ## 14. Deliverables
 - Git repository with the README: problem, solution, why Solana, setup in under 5 commands, demo script, architecture diagram (text or Mermaid), limitations.
