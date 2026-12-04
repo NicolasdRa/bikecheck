@@ -6,7 +6,7 @@ import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { PublicKey, VersionedTransaction } from '@solana/web3.js';
 import dynamic from 'next/dynamic';
 import { createContext, useContext, useMemo } from 'react';
-import { PUBLIC_RPC_URL } from '@/lib/config';
+import { CLUSTER, PUBLIC_RPC_URL } from '@/lib/config';
 
 // Short labels so the phone header fits on one line.
 const LABELS = {
@@ -63,7 +63,12 @@ function EmailWallet({ children }: { children: React.ReactNode }) {
           signTransaction:
             wallet &&
             (async (tx) => {
-              const r = await signTransaction({ transaction: tx.serialize(), wallet, chain: 'solana:devnet', options });
+              const r = await signTransaction({
+                transaction: tx.serialize(),
+                wallet,
+                chain: `solana:${CLUSTER}`,
+                options,
+              });
               return VersionedTransaction.deserialize(r.signedTransaction);
             }),
           signMessage: wallet && (async (message) => (await signMessage({ message, wallet, options })).signature),

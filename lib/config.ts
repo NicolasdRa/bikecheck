@@ -1,7 +1,9 @@
 import { PublicKey } from '@solana/web3.js';
 
 // Inlined into the browser bundle, so it must be keyless or domain-restricted. The server uses RPC_URL.
-export const PUBLIC_RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || 'https://api.devnet.solana.com';
+// The one place that names the Solana cluster: default RPC, Explorer links and the embedded wallet all follow it.
+export const CLUSTER = 'devnet';
+export const PUBLIC_RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || `https://api.${CLUSTER}.solana.com`;
 export const SHOP_NAME = process.env.NEXT_PUBLIC_SHOP_NAME || 'BikeCheck Demo Shop';
 export const REGISTRY_KEY = (() => {
   try {
@@ -28,7 +30,7 @@ export const MEMO = {
 export const PROOF_TTL_S = 300;
 export const proofMessage = (mint: string, t: number | string) => `bikecheck:proof:${mint}:${t}`;
 
-export const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig}?cluster=devnet`;
-export const explorerAddress = (a: string) => `https://explorer.solana.com/address/${a}?cluster=devnet`;
+export const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig}?cluster=${CLUSTER}`;
+export const explorerAddress = (a: string) => `https://explorer.solana.com/address/${a}?cluster=${CLUSTER}`;
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
