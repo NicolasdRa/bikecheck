@@ -394,13 +394,13 @@ async function presign(ixs: TransactionInstruction[], mint: PublicKey) {
 
 // A stateless MAC instead of a server-side list, so any serverless instance can check it.
 // No single-use needed: the registry's signature is deterministic, so a replay is the same transaction and Solana drops it.
-const ticketMac = (tx: Transaction, payload: string) =>
+export const ticketMac = (tx: Transaction, payload: string) =>
   createHmac('sha256', digest(Buffer.concat([Buffer.from('bikecheck:ticket:'), registry().secretKey])))
     .update(digest(tx.serializeMessage()))
     .update(payload)
     .digest('base64url');
 
-function readTicket(tx: Transaction, ticket: unknown): Ticket | null {
+export function readTicket(tx: Transaction, ticket: unknown): Ticket | null {
   const [payload, mac] = String(ticket ?? '').split('.');
   if (!payload || !mac) return null;
   const expected = Buffer.from(ticketMac(tx, payload));

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "setup": "tsx scripts/setup.ts",
-    "test": "tsx --test lib/frame.test.ts",
+    "test": "tsx --conditions=react-server --test lib/*.test.ts",
     "e2e": "tsx --env-file=.env.local --conditions=react-server scripts/e2e.ts",
     "demo": "tsx --env-file=.env.local --conditions=react-server scripts/demo.ts",
     "format": "biome format --write .",

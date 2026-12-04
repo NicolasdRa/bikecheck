@@ -81,7 +81,7 @@ function changesTitle(tx: ParsedTransactionWithMeta, mint: string) {
   return balanceChanged || tx.transaction.message.accountKeys.some((k) => k.writable && k.pubkey.toBase58() === mint);
 }
 
-function classify(memo: string | null, fromRegistry: boolean, newOwner: string | null) {
+export function classify(memo: string | null, fromRegistry: boolean, newOwner: string | null) {
   // Memos are free text anyone can attach, so only trust ones in transactions the registry paid for.
   const m = (fromRegistry && memo) || '';
   if (m.startsWith(MEMO.register))
