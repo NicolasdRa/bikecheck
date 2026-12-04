@@ -69,6 +69,7 @@ const CACHE_SWEEP_AGE_MS = 600_000;
 // A blockhash expires after roughly 60-90 s anyway.
 const TICKET_TTL_MS = 60_000;
 const SWEEP_ABOVE = 500;
+const CONFIRM_WAIT_MS = 20_000;
 
 function sweep<V>(map: Map<string, V>, expired: (v: V) => boolean) {
   if (map.size > SWEEP_ABOVE) for (const [k, v] of map) if (expired(v)) map.delete(k);
@@ -484,7 +485,13 @@ async function confirmOutcome(signature: string, p: Ticket) {
   const c = connection();
   try {
     const { value } = await c.confirmTransaction(
-      { signature, blockhash: p.blockhash, lastValidBlockHeight: p.lastValidBlockHeight },
+      {
+        signature,
+        blockhash: p.blockhash,
+        lastValidBlockHeight: p.lastValidBlockHeight,
+        // Give up before the browser's 30 s timeout and the function limit, so the "pending" answer can still be sent.
+        abortSignal: AbortSignal.timeout(CONFIRM_WAIT_MS),
+      },
       'confirmed',
     );
     return value.err ? 'failed' : 'ok';
