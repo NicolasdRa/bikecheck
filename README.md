@@ -91,8 +91,9 @@ flowchart LR
 | `lib/bike.ts` | read status, owner, history, owned bikes from chain |
 | `lib/server.ts` | registry, register, build/submit gasless tx, rate limit, admin check, seller proof |
 | `app/api/register`, `app/api/bike`, `app/api/tx/[action]` | `POST /api/register`, `GET /api/bike?mint=`, `POST /api/tx/{transfer,stolen,submit}` |
-| `app/page.tsx`, `app/bike/[mint]`, `app/shop`, `app/my` | search, bike page, shop form, my bikes |
-| `components/Providers.tsx`, `components/QR.tsx` | wallet providers + button, QR code |
+| `app/(public)`: `page.tsx`, `bike/[mint]` | search and bike page; no wallet or login code is loaded here |
+| `app/(wallet)`: `shop`, `my` | shop form and my bikes, wrapped in the wallet providers |
+| `components/Providers.tsx`, `components/Shell.tsx`, `components/QR.tsx` | wallet providers + button, page header, QR code |
 
 ## Decisions and deviations from the PRD
 
