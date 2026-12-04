@@ -25,19 +25,21 @@ const AdapterButton = dynamic(() => import('@solana/wallet-adapter-react-ui').th
 
 // One wallet shape for both sources: a connected wallet app, or the embedded wallet behind an email login.
 type AppWallet = {
+  // Which identity is active. An email login wins over an auto-connected wallet app, so the header shows one identity.
+  source: 'email' | 'app';
   publicKey: PublicKey | null;
   signTransaction?: (tx: VersionedTransaction) => Promise<VersionedTransaction>;
   signMessage?: (message: Uint8Array) => Promise<Uint8Array>;
   login?: () => void;
   logout?: () => void;
 };
-const WalletContext = createContext<AppWallet>({ publicKey: null });
+const WalletContext = createContext<AppWallet>({ source: 'app', publicKey: null });
 export const useAppWallet = () => useContext(WalletContext);
 
 function AdapterWallet({ email, children }: { email?: AppWallet; children: React.ReactNode }) {
   const { publicKey, signTransaction, signMessage } = useWallet();
-  // An email login wins over an auto-connected wallet app, so the header shows one identity.
-  const value = email?.logout ? email : { publicKey, signTransaction, signMessage, login: email?.login };
+  const value: AppWallet =
+    email?.source === 'email' ? email : { source: 'app', publicKey, signTransaction, signMessage, login: email?.login };
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
 
@@ -52,10 +54,11 @@ function EmailWallet({ children }: { children: React.ReactNode }) {
   // Privy's confirm screens stay off: the user starts every signature with a button on our page.
   const options = { uiOptions: { showWalletUIs: false } };
   const email: AppWallet = !ready
-    ? { publicKey: null }
+    ? { source: 'app', publicKey: null }
     : !authenticated
-      ? { publicKey: null, login: () => login() }
+      ? { source: 'app', publicKey: null, login: () => login() }
       : {
+          source: 'email',
           publicKey,
           logout: () => {
             logout();
@@ -77,8 +80,8 @@ function EmailWallet({ children }: { children: React.ReactNode }) {
 }
 
 export function WalletButton() {
-  const { logout } = useAppWallet();
-  return logout ? (
+  const { source, logout } = useAppWallet();
+  return source === 'email' ? (
     <button type="button" className="wallet-adapter-button" onClick={logout}>
       Log out
     </button>
